@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Byte-compile sources
+        run: python -m compileall -q watchglass tests
+      - name: Install pytest
+        run: python -m pip install pytest
+      - name: Run test suite
+        run: python -m pytest tests/ -v
+      - name: Check CLI snapshot smoke
+        run: python -m watchglass snapshot | python -c 'import json,sys; d=json.load(sys.stdin); assert d["schema"]==1'

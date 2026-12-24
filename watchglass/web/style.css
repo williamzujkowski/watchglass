@@ -1,0 +1,795 @@
+/* watchglass — Editorial Instrument Broadsheet (1920x1080 zero-scroll layout) */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.num {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Outer frame (optional gentle burn-in pixel shift moves only this container ±3px) */
+.shell {
+  width: 100%;
+  height: 100%;
+  padding: 16px 26px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: transform 8s ease-in-out;
+}
+
+/* ── Masthead ──────────────────────────────────────────────────── */
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule-strong);
+  flex-shrink: 0;
+}
+
+.mast-left {
+  min-width: 0;
+}
+
+.mast-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.hostname {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.0;
+  color: var(--ink);
+}
+
+.host-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mast-right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-shrink: 0;
+}
+
+.mast-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding-right: 18px;
+  border-right: 1px solid var(--rule);
+}
+
+.mast-stat:last-of-type {
+  padding-right: 0;
+  border-right: none;
+}
+
+.mast-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--ink-subtle);
+}
+
+.mast-val {
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.mast-subval {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.mast-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Pills & Buttons ───────────────────────────────────────────── */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 2px;
+  border: 1px solid var(--rule-strong);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.pill .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pill-ok {
+  color: var(--ok);
+  border-color: color-mix(in oklch, var(--ok) 45%, transparent);
+  background: var(--ok-bg);
+}
+
+.pill-warn {
+  color: var(--warn);
+  border-color: color-mix(in oklch, var(--warn) 50%, transparent);
+  background: var(--warn-bg);
+}
+
+.pill-crit {
+  color: var(--crit);
+  border-color: color-mix(in oklch, var(--crit) 55%, transparent);
+  background: var(--crit-bg);
+}
+
+.pill-accent {
+  color: var(--accent);
+  border-color: color-mix(in oklch, var(--accent) 45%, transparent);
+  background: var(--accent-soft);
+}
+
+.btn-theme {
+  padding: 5px 10px;
+  border-radius: 2px;
+  border: 1px solid var(--rule-strong);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.btn-theme:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+/* ── Conditional Alert Strip ───────────────────────────────────── */
+.alert-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 14px;
+  border-radius: 2px;
+  border: 1px solid color-mix(in oklch, var(--crit) 55%, transparent);
+  border-left: 3px solid var(--crit);
+  background: var(--crit-bg);
+  color: var(--ink);
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.alert-bar.warn-only {
+  border-color: color-mix(in oklch, var(--warn) 55%, transparent);
+  border-left-color: var(--warn);
+  background: var(--warn-bg);
+}
+
+.alert-bar.hidden {
+  display: none;
+}
+
+.alert-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--crit);
+  flex-shrink: 0;
+}
+
+.alert-bar.warn-only .alert-tag {
+  color: var(--warn);
+}
+
+.alert-items {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.alert-item strong {
+  font-weight: 600;
+}
+
+.alert-item .detail {
+  color: var(--ink-muted);
+  margin-left: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+/* ── Main 3-Column Broadsheet Grid ─────────────────────────────── */
+.grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.col {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 14px 18px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-height: 0;
+}
+
+.card-grow {
+  flex: 1;
+}
+
+.card.is-stale .chart-wrap,
+.card.is-stale .hero-row,
+.card.is-stale .bar-block {
+  opacity: 0.55;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.kicker {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.card-meta {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-subtle);
+}
+
+/* ── Hero KPI Row ──────────────────────────────────────────────── */
+.hero-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hero-main {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.hero-num {
+  font-size: 52px;
+  font-weight: 500;
+  line-height: 0.96;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.hero-unit {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--ink-muted);
+}
+
+.hero-pair {
+  display: flex;
+  gap: 20px;
+  align-items: baseline;
+}
+
+.kpi-mini {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.kpi-mini.left {
+  align-items: flex-start;
+}
+
+.kpi-mini-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-subtle);
+}
+
+.kpi-mini-val {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.kpi-accent {
+  color: var(--accent);
+}
+
+.kpi-accent-2 {
+  color: var(--accent-2);
+}
+
+/* ── SVG Sparkline Charts ──────────────────────────────────────── */
+.chart-wrap {
+  position: relative;
+  width: 100%;
+  background: var(--surface-sunken);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 6px 8px 4px;
+}
+
+.chart-wrap svg {
+  display: block;
+  width: 100%;
+  height: 88px;
+}
+
+.chart-wrap.tall svg {
+  height: 106px;
+}
+
+.chart-ref {
+  stroke: var(--rule);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.chart-line-1 {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-area-1 {
+  fill: var(--accent-soft);
+}
+
+.chart-line-2 {
+  fill: none;
+  stroke: var(--accent-2);
+  stroke-width: 1.75;
+  stroke-dasharray: 5 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-legend {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-subtle);
+}
+
+.legend-series {
+  display: flex;
+  gap: 12px;
+}
+
+.legend-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.swatch {
+  width: 10px;
+  height: 2px;
+  background: var(--accent);
+}
+
+.swatch.s2 {
+  background: var(--accent-2);
+}
+
+/* ── Per-Core CPU Bars ─────────────────────────────────────────── */
+.core-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.core-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.core-track {
+  height: 28px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--rule);
+  border-radius: 1px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.core-fill {
+  width: 100%;
+  background: var(--accent);
+  opacity: 0.85;
+  transition: height 250ms ease;
+}
+
+.core-fill.warn {
+  background: var(--warn);
+}
+
+.core-fill.crit {
+  background: var(--crit);
+}
+
+.core-lbl {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-subtle);
+  text-align: center;
+  line-height: 1;
+}
+
+/* ── Segmented Progress Bars ───────────────────────────────────── */
+.bar-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bar-track {
+  width: 100%;
+  height: 12px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  overflow: hidden;
+  display: flex;
+}
+
+.bar-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 250ms ease;
+}
+
+.bar-fill.cached {
+  background: color-mix(in oklch, var(--accent-2) 60%, transparent);
+}
+
+.bar-fill.warn {
+  background: var(--warn);
+}
+
+.bar-fill.crit {
+  background: var(--crit);
+}
+
+.bar-caption {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* ── Tables (Processes, Mounts, Services) ──────────────────────── */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.data-table th {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-subtle);
+  text-align: left;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.data-table th.r,
+.data-table td.r {
+  text-align: right;
+}
+
+.data-table td {
+  padding: 6.5px 0;
+  border-bottom: 1px solid color-mix(in oklch, var(--rule) 65%, transparent);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.data-table tr:last-child td {
+  border-bottom: none;
+}
+
+.data-table .proc-name {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Service Rows & CI Runner Slots ────────────────────────────── */
+.svc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.svc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid color-mix(in oklch, var(--rule) 70%, transparent);
+}
+
+.svc-row:last-child {
+  border-bottom: none;
+}
+
+.svc-name {
+  font-weight: 500;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.svc-detail {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-subtle);
+  margin-top: 1px;
+}
+
+.svc-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.slots {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.slot-chip {
+  padding: 3px 7px;
+  border-radius: 2px;
+  border: 1px solid var(--rule-strong);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-subtle);
+  background: var(--surface-sunken);
+}
+
+.slot-chip.active {
+  color: var(--ok);
+  border-color: color-mix(in oklch, var(--ok) 45%, transparent);
+  background: var(--ok-bg);
+}
+
+.failed-list {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  list-style: none;
+  background: var(--surface-sunken);
+  border: 1px solid var(--rule);
+  border-left: 2px solid var(--crit);
+  border-radius: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.failed-list.hidden {
+  display: none;
+}
+
+.failed-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.failed-list .u-name {
+  color: var(--crit);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.failed-list .u-state {
+  color: var(--ink-subtle);
+  flex-shrink: 0;
+}
+
+/* ── Storage Mounts & NVMe SMART ───────────────────────────────── */
+.mount-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.mount-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-subtle);
+  display: flex;
+  justify-content: space-between;
+}
+
+.healthy-note {
+  margin-top: auto;
+  padding: 10px 12px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--rule);
+  border-left: 2px solid var(--ok);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+  display: flex;
+  justify-content: space-between;
+}
+
+.mount-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mount-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+}
+
+.mount-path {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.mount-stats {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.smart-strip {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.smart-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.smart-k {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-subtle);
+}
+
+.smart-v {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+/* ── Footer ────────────────────────────────────────────────────── */
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-subtle);
+  flex-shrink: 0;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ── Disconnected overlay indicator ────────────────────────────── */
+.disconnected-dim .grid {
+  opacity: 0.6;
+}
