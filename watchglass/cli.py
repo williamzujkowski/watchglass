@@ -38,14 +38,19 @@ def _apply_overrides(args: argparse.Namespace):
     return replace(cfg, **overrides) if overrides else cfg
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="watchglass", description="Editorial Linux system telemetry instrument")
     parser.add_argument("--version", action="version", version=f"watchglass {__version__}")
-    parser.add_argument("--config", help="Path to TOML config file")
+    parser.add_argument("--config", default=None, help="Path to TOML config file")
 
     sub = parser.add_subparsers(dest="command")
 
+    def _add_config_flag(p: argparse.ArgumentParser) -> None:
+        # Use SUPPRESS so a subparser without --config does not clobber a root-level --config value.
+        p.add_argument("--config", default=argparse.SUPPRESS, help="Path to TOML config file")
+
     def _add_server_flags(p: argparse.ArgumentParser) -> None:
+        _add_config_flag(p)
         p.add_argument("--host", help="Bind address (default: 127.0.0.1)")
         p.add_argument("--port", type=int, help="Bind port (default: 8787)")
         p.add_argument("--allow-lan", action="store_true", help="Explicitly permit non-loopback bind")
@@ -55,12 +60,14 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--fixture", help="Serve a static JSON snapshot fixture instead of live collectors")
 
     p_snap = sub.add_parser("snapshot", help="Print a single JSON telemetry snapshot and exit")
+    _add_config_flag(p_snap)
     p_snap.add_argument("--pretty", action="store_true", help="Pretty-print JSON output")
 
     p_daemon = sub.add_parser("daemon", help="Run the loopback HTTP/SSE telemetry daemon")
     _add_server_flags(p_daemon)
 
-    p_viewer = sub.add_parser("viewer", help="Launch the native WebKit2GTK 4.1 viewer shell")
+    p_viewer = sub.add_parser("viewer", help="Launch the native GTK4/WebKitGTK 6.0 viewer shell (with GTK3 fallback)")
+    _add_config_flag(p_viewer)
     p_viewer.add_argument("--url", help="Daemon base URL (default: from config)")
     p_viewer.add_argument("--theme", choices=VALID_THEMES, help="Initial theme")
     p_viewer.add_argument("--fullscreen", action="store_true", help="Open fullscreen (default)")
@@ -75,6 +82,11 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--width", type=int, default=1920)
     p_run.add_argument("--height", type=int, default=1080)
 
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
     args = parser.parse_args(argv)
     cmd = args.command or "snapshot"
 

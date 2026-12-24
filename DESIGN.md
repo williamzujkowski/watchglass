@@ -65,7 +65,7 @@ Padding: `20px 26px 14px`. Outer shell fills `100vh` as a vertical flex/grid sta
      - **Network card:** Primary interface + speed + IPv4/IPv6 + link state; RX/TX Mbps heroes; dual 60-sample SVG sparkline (RX solid `--accent`, TX dashed/distinct `--accent-2`); session totals.
      - **Disk I/O card:** Read/Write MB/s heroes + IOPS; dual 60-sample SVG sparkline.
      - **Storage card:** Real mounted filesystems (`/`, `/boot`, `/boot/efi`, etc.) with crisp utilization bars and free/total GiB; NVMe SMART health footer strip (model, spare `%`, temp, warnings, media errors).
-4. **Footer (`auto`, ~26px):** `watchglass v0.1.0` · endpoint · cadence · keyboard hints (`T theme · P pause · R refresh · F11 fullscreen`).
+4. **Footer (`auto`, ~26px):** `watchglass v0.2.0` · endpoint · cadence · keyboard hints (`T theme · P pause · R refresh · F11 fullscreen`).
 
 ## 5. Component & State Rules
 

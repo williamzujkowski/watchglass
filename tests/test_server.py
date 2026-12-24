@@ -45,7 +45,7 @@ class TestServer(unittest.TestCase):
             "gpu": None,
             "services": {"systemd": {"available": True, "failed_count": 0, "failed": []}},
             "alerts": [],
-            "meta": {"version": "0.1.0", "interval_seconds": 1.0},
+            "meta": {"version": "0.2.0", "interval_seconds": 1.0},
         }
         with tempfile.TemporaryDirectory() as tmp:
             fpath = Path(tmp) / "fixture.json"

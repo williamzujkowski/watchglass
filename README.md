@@ -1,11 +1,11 @@
 # watchglass
 
-An editorial, always-on Linux desktop system telemetry instrument — built as a calm, legible alternative to Conky using Python 3 stdlib, native GTK3/WebKit2GTK 4.1, and perceptual OKLCH design tokens.
+An editorial, always-on Linux desktop system telemetry instrument — built as a calm, legible alternative to Conky using Python 3 stdlib, native GTK4/WebKitGTK 6.0 (with GTK3/WebKit2GTK 4.1 fallback), and perceptual OKLCH design tokens.
 
 ## Features
 
-- **Zero runtime Python dependencies:** Pure Python 3.11+ standard library daemon pushing 1 Hz Server-Sent Events (SSE) over loopback (`127.0.0.1:8787` default).
-- **Zero extra GPU VRAM:** Native WebKit2GTK 4.1 shell runs with `HardwareAccelerationPolicy.NEVER`, keeping GPU memory free for AI inference and gaming.
+- **Zero runtime Python dependencies:** Pure Python 3.12+ standard library daemon pushing 1 Hz Server-Sent Events (SSE) over loopback (`127.0.0.1:8787` default).
+- **Zero extra GPU VRAM:** Native GTK4/WebKitGTK 6.0 shell (with GTK3/WebKit2GTK 4.1 fallback) runs with `HardwareAccelerationPolicy.NEVER`, keeping GPU memory free for AI inference and gaming.
 - **Zero CDN / offline-first:** All HTML, CSS, SVG, and JS ship locally with strict `Content-Security-Policy` headers and zero `innerHTML` usage on dynamic telemetry.
 - **Three perceptual OKLCH themes:** `obsidian` (Remarque dark default), `terafox` (deep teal-slate), and `paper` (archival light), cycled with `T` or `?theme=...`.
 - **Generic Linux core + optional plugins:**
@@ -19,7 +19,7 @@ An editorial, always-on Linux desktop system telemetry instrument — built as a
 # Print one JSON snapshot and exit
 python3 -m watchglass snapshot
 
-# Run daemon + native WebKit2GTK viewer together
+# Run daemon + native GTK4/WebKitGTK 6.0 viewer together
 python3 -m watchglass run --windowed
 
 # Run loopback SSE daemon only (view at http://127.0.0.1:8787)

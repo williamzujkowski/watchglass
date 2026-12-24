@@ -547,7 +547,7 @@
     const errs = hasCollectorErrors
       ? ` · collector errors: ${meta.collector_errors.join(", ")}`
       : "";
-    setText("footer-left", `watchglass v${meta.version || "0.1.0"} · ${window.location.host} · ${meta.interval_seconds || 1}s SSE${errs}`);
+    setText("footer-left", `watchglass v${meta.version || "0.2.0"} · ${window.location.host} · ${meta.interval_seconds || 1}s SSE${errs}`);
   }
 
   function showConnectionState(label, variant, detail) {
