@@ -11,6 +11,7 @@ import unittest
 
 from watchglass import __version__
 from watchglass.cli import build_parser
+from watchglass.config import load_config
 
 
 class TestCLI(unittest.TestCase):
@@ -31,7 +32,7 @@ class TestCLI(unittest.TestCase):
     def test_snapshot_with_config_after_subcommand(self):
         with tempfile.TemporaryDirectory() as tmp:
             cfg_path = Path(tmp) / "config.toml"
-            cfg_path.write_text('theme = "terafox"\n', encoding="utf-8")
+            cfg_path.write_text('theme = "catppuccin-mocha"\n', encoding="utf-8")
             proc = subprocess.run(
                 [sys.executable, "-m", "watchglass", "snapshot", "--config", str(cfg_path)],
                 check=True,
@@ -41,6 +42,13 @@ class TestCLI(unittest.TestCase):
             snap = json.loads(proc.stdout)
             self.assertEqual(snap["schema"], 1)
             self.assertEqual(snap["meta"]["version"], __version__)
+
+    def test_legacy_theme_rejected_by_load_config(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_path = Path(tmp) / "config.toml"
+            cfg_path.write_text('theme = "obsidian"\n', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_config(cfg_path)
 
 
 if __name__ == "__main__":

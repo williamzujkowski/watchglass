@@ -9,7 +9,13 @@ import tomllib
 from urllib.parse import urlparse
 
 DEFAULT_CONFIG_PATH = Path.home() / ".config" / "watchglass" / "config.toml"
-VALID_THEMES = ("obsidian", "terafox", "paper")
+DEFAULT_THEME = "remarque-dark"
+VALID_THEMES = (
+    "remarque-dark",
+    "catppuccin-mocha",
+    "wong-colorblind-safe-dark",
+    "remarque-light",
+)
 VALID_DENSITIES = ("distance", "compact")
 LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
 
@@ -57,7 +63,7 @@ class Config:
     allow_lan: bool = False
     interval_seconds: float = 1.0
     history_length: int = 60
-    theme: str = "obsidian"
+    theme: str = DEFAULT_THEME
     density: str = "distance"
     fullscreen: bool = True
     pixel_shift: bool = True
@@ -84,7 +90,7 @@ def load_config(path: str | Path | None = None) -> Config:
     if not isinstance(data, dict):
         raise ValueError("Configuration file must contain a TOML table")
 
-    theme = str(data.get("theme", "obsidian"))
+    theme = str(data.get("theme", DEFAULT_THEME))
     if theme not in VALID_THEMES:
         raise ValueError(f"Unsupported theme {theme!r}; expected one of {VALID_THEMES}")
 

@@ -1,15 +1,27 @@
-/* watchglass v0.3.0 — zero-CDN, strict-CSP (DOM APIs only), distance-first dynamic UI */
+/* watchglass v0.4.0 — zero-CDN, strict-CSP (DOM APIs only), distance-first dynamic UI */
 (function () {
   "use strict";
 
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const THEMES = ["obsidian", "terafox", "paper"];
+  const DEFAULT_THEME = "remarque-dark";
+  const THEMES = [
+    "remarque-dark",
+    "catppuccin-mocha",
+    "wong-colorblind-safe-dark",
+    "remarque-light",
+  ];
+  const THEME_LABELS = {
+    "remarque-dark": "REMARQUE DARK",
+    "catppuccin-mocha": "CATPPUCCIN",
+    "wong-colorblind-safe-dark": "WONG CVD",
+    "remarque-light": "REMARQUE LIGHT",
+  };
   const DENSITIES = ["distance", "compact"];
   const params = new URLSearchParams(window.location.search);
   const STATIC_MODE = params.get("static") === "1";
 
   const state = {
-    theme: "obsidian",
+    theme: DEFAULT_THEME,
     density: "distance",
     paused: false,
     eventSource: null,
@@ -88,10 +100,10 @@
   }
 
   function applyTheme(theme, persist) {
-    const chosen = THEMES.includes(theme) ? theme : "obsidian";
+    const chosen = THEMES.includes(theme) ? theme : DEFAULT_THEME;
     state.theme = chosen;
     document.documentElement.setAttribute("data-theme", chosen);
-    setText("theme-btn", chosen.toUpperCase());
+    setText("theme-btn", THEME_LABELS[chosen] || chosen.toUpperCase());
     if (persist) {
       try { window.localStorage.setItem("watchglass-theme", chosen); } catch (_) { /* ignore */ }
     }
@@ -597,7 +609,7 @@
 
     // Footer
     const errSuffix = hasErrs ? ` · errors: ${meta.collector_errors.join(", ")}` : "";
-    setText("footer-left", `watchglass v${meta.version || "0.3.0"} · ${window.location.host} · ${meta.interval_seconds || 1}s SSE${errSuffix}`);
+    setText("footer-left", `watchglass v${meta.version || "0.4.0"} · ${window.location.host} · ${meta.interval_seconds || 1}s SSE${errSuffix}`);
   }
 
   function showConnectionState(label, variant, detail) {
@@ -680,7 +692,7 @@
     storedTheme = window.localStorage.getItem("watchglass-theme");
     storedDensity = window.localStorage.getItem("watchglass-density");
   } catch (_) { /* ignore */ }
-  applyTheme(params.get("theme") || storedTheme || "obsidian", false);
+  applyTheme(params.get("theme") || storedTheme || DEFAULT_THEME, false);
   applyDensity(params.get("density") || storedDensity || "distance", false);
 
   el("theme-btn").addEventListener("click", cycleTheme);

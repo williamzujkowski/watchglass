@@ -1,6 +1,6 @@
 # watchglass — Design System Contract (`DESIGN.md`)
 
-> OpenDesign-style design contract governing tokens, typography, spacing, layout, contrast, and component states for **watchglass v0.3.0** (`nexus-agents` Vote 5 `vote-1798126960919-8h8v58u`, 6–1).
+> OpenDesign-style design contract governing tokens, typography, spacing, layout, contrast, and component states for **watchglass v0.4.0** (`nexus-agents` Vote 5 `vote-1798126960919-8h8v58u` 6–1; theme replacement Vote `vote-1798136840921-ov1we73` 7–0).
 
 ## 1. Identity & Principles
 
@@ -14,25 +14,22 @@
 
 ## 2. OKLCH Color Tokens
 
-Three complete themes live in `watchglass/web/tokens.css`, selected via `data-theme="obsidian|terafox|paper"` on `<html>`:
+Four themes live in `watchglass/web/tokens.css`, sourced verbatim from `williamzujkowski/oklch-terminal-themes@v0.10.0` (commit `203edb0a1d87b4f339cfeaba30ce1d7d7e728d6b`, MIT) and selected via `data-theme="remarque-dark|catppuccin-mocha|wong-colorblind-safe-dark|remarque-light"` on `<html>`:
 
-| Token | `obsidian` (default) | `terafox` | `paper` (light) | Role |
+| Theme | Provenance | Upstream `fg/bg` | Button Label | Character |
 |---|---|---|---|---|
-| `--bg` | `oklch(0.165 0.008 260)` | `oklch(0.175 0.020 215)` | `oklch(0.965 0.008 85)` | Canvas surface |
-| `--surface` | `oklch(0.200 0.009 260)` | `oklch(0.212 0.022 215)` | `oklch(0.990 0.004 85)` | Card surface |
-| `--surface-sunken` | `oklch(0.145 0.007 260)` | `oklch(0.152 0.018 215)` | `oklch(0.935 0.010 85)` | Track / well / chart bed |
-| `--rule` | `oklch(0.290 0.010 260)` | `oklch(0.315 0.024 215)` | `oklch(0.845 0.012 85)` | Secondary hairline divider |
-| `--rule-strong` | `oklch(0.390 0.012 260)` | `oklch(0.415 0.026 215)` | `oklch(0.710 0.014 85)` | Masthead / section anchor rule |
-| `--ink` | `oklch(0.915 0.008 85)` | `oklch(0.905 0.015 190)` | `oklch(0.205 0.012 260)` | Primary text & hero numerals |
-| `--ink-muted` | `oklch(0.690 0.010 250)` | `oklch(0.695 0.022 200)` | `oklch(0.440 0.012 260)` | Labels, units, metadata |
-| `--ink-subtle` | `oklch(0.555 0.010 250)` | `oklch(0.560 0.020 200)` | `oklch(0.560 0.012 260)` | Ticks, footer hints |
-| `--accent` | `oklch(0.735 0.105 225)` | `oklch(0.740 0.115 185)` | `oklch(0.460 0.125 235)` | Primary series (CPU / RX / GPU) |
-| `--accent-2` | `oklch(0.745 0.095 160)` | `oklch(0.755 0.110 140)` | `oklch(0.465 0.115 155)` | Secondary series (TX / Write / OK) |
-| `--ok` | `oklch(0.745 0.120 150)` | `oklch(0.755 0.125 148)` | `oklch(0.455 0.130 150)` | Healthy status |
-| `--warn` | `oklch(0.790 0.135 78)` | `oklch(0.795 0.140 75)` | `oklch(0.520 0.145 65)` | Caution / stale / degraded |
-| `--crit` | `oklch(0.695 0.165 28)` | `oklch(0.700 0.165 26)` | `oklch(0.480 0.175 28)` | Failed unit / mismatch / critical |
+| `remarque-dark` (default) | `native@local` (MIT) | `14.43:1` | `REMARQUE DARK` | Warm charcoal-ink dark; bright ANSI accents |
+| `catppuccin-mocha` | `iterm2-color-schemes@04a98db0` (MIT) | `11.34:1` | `CATPPUCCIN` | Muted indigo-plum dark (`minAnsi 7.08:1`) |
+| `wong-colorblind-safe-dark` | `native@local` (MIT, `cvd-safe`) | `18.16:1` | `WONG CVD` | Bang Wong qualitative CVD-safe dark |
+| `remarque-light` | `native@local` (MIT) | `17.45:1` | `REMARQUE LIGHT` | Warm archival paper light |
 
-Contrast target: primary ink vs canvas ≥ 10:1; muted ink vs surface ≥ 4.5:1; semantic alert text vs alert surface ≥ 4.5:1.
+**Verified contrast contract (not a blanket whole-page AAA claim):** All four palettes carry upstream `wcag-aaa` (≥ 7:1 `fg/bg`) and `ansi-legible` tags. Neutral UI surfaces (`--surface`, `--surface-elev`, `--surface-sunken`), rules, and muted inks follow the `oklch-terminal-themes` `ui-v1` derivation discipline while ANSI slots remain verbatim. Automated CI (`tests/test_security_and_ui.py::test_all_themes_meet_wcag_contrast_contract`) converts OKLCH → linear sRGB relative luminance and enforces for every theme:
+
+- Primary text (`--ink`) vs `--bg`, `--surface`, `--surface-elev`, `--surface-sunken`: **≥ 7.0:1 (WCAG AAA)**
+- Muted/subtle text (`--ink-muted`, `--ink-subtle`) vs `--bg`, `--surface`, `--surface-elev`: **≥ 4.5:1 (WCAG AA)**
+- All semantic accents (`--accent`, `--accent-2`, `--accent-live`, `--vram`, `--ok`, `--warn`, `--crit`, `--cool`, `--warm`) vs `--surface`, `--surface-elev`, `--surface-sunken`: **≥ 4.5:1 (WCAG AA)**
+- Composited status pill and live-panel fills (`--ok-bg`, `--warn-bg`, `--crit-bg`, `--live-bg`) over both `--surface` and `--surface-elev`: **≥ 4.5:1 (WCAG AA)**
+- Explicit non-color cues (text labels, units, pills, dashed TX/Write lines) are preserved across every theme.
 
 ## 3. Typography Scale (`1920x1080` reference)
 
@@ -65,7 +62,7 @@ Padding: `20px 26px 14px`. Outer shell fills `100vh` as a vertical flex/grid sta
      - **Network card:** Primary interface + speed + IPv4/IPv6 + link state; RX/TX Mbps heroes; dual 60-sample SVG sparkline (RX solid `--accent`, TX dashed/distinct `--accent-2`); session totals.
      - **Disk I/O card:** Read/Write MB/s heroes + IOPS; dual 60-sample SVG sparkline.
      - **Storage card:** Real mounted filesystems (`/`, `/boot`, `/boot/efi`, etc.) with crisp utilization bars and free/total GiB; NVMe SMART health footer strip (model, spare `%`, temp, warnings, media errors).
-4. **Footer (`auto`, ~24px):** `watchglass v0.3.0` · endpoint · cadence · keyboard hints (`T theme · D 10ft/compact · P pause · R refresh · F11 fullscreen`).
+4. **Footer (`auto`, ~24px):** `watchglass v0.4.0` · endpoint · cadence · keyboard hints (`T theme · D 10ft/compact · P pause · R refresh · F11 fullscreen`).
 
 ## 5. Component & State Rules
 

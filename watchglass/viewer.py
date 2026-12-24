@@ -14,6 +14,8 @@ import time
 import urllib.error
 import urllib.request
 
+from .config import VALID_THEMES
+
 
 def wait_for_health(base_url: str, timeout_seconds: float = 15.0) -> bool:
     deadline = time.monotonic() + timeout_seconds
@@ -213,7 +215,7 @@ def run_viewer(
         raise RuntimeError(f"watchglass daemon not reachable at {url}")
 
     target_url = url.rstrip("/") + "/"
-    if theme in {"obsidian", "terafox", "paper"}:
+    if theme in VALID_THEMES:
         target_url += f"?theme={theme}"
 
     backend = detect_backend()
