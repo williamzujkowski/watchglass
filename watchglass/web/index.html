@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="obsidian">
+<html lang="en" data-theme="obsidian" data-density="distance">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,31 +10,33 @@
 <body>
   <div id="shell" class="shell">
     <header class="masthead">
-      <div class="mast-left">
-        <div class="mast-title-row">
+      <div class="masthead-left">
+        <div class="title-row">
           <h1 id="hostname" class="hostname">—</h1>
-          <span id="status-pill" class="pill pill-warn"><span class="dot"></span><span id="status-text">CONNECTING</span></span>
+          <span id="status-pill" class="pill pill-ok">LIVE</span>
+          <span id="battery-pill" class="pill pill-muted hidden">—</span>
         </div>
-        <p id="host-sub" class="host-sub">Initializing telemetry stream…</p>
+        <div id="host-sub" class="host-sub">Loading telemetry…</div>
       </div>
-      <div class="mast-right">
-        <div class="mast-stat">
-          <span class="mast-label">Uptime</span>
-          <span id="uptime" class="mast-val mono">—</span>
-          <span id="load-inline" class="mast-subval mono">load —</span>
+      <div class="masthead-right">
+        <div class="mast-kv">
+          <span class="mast-label">UPTIME</span>
+          <span id="uptime" class="mast-val tabular">—</span>
+          <span id="loadavg" class="mast-subval tabular">load —</span>
         </div>
-        <div class="mast-stat">
-          <span class="mast-label">Network Address</span>
-          <span id="primary-ip" class="mast-val mono">—</span>
-          <span id="primary-iface" class="mast-subval mono">—</span>
+        <div class="mast-kv">
+          <span class="mast-label">IP ADDRESS</span>
+          <span id="primary-ip" class="mast-val tabular">—</span>
+          <span id="primary-nic" class="mast-subval tabular">—</span>
         </div>
-        <div class="mast-stat">
+        <div class="mast-kv mast-clock">
           <span id="local-date" class="mast-label">—</span>
-          <span id="local-time" class="mast-val mono">—</span>
-          <span id="local-tz" class="mast-subval mono">—</span>
+          <span id="local-time" class="mast-clock-val tabular">—</span>
+          <span id="timezone" class="mast-subval">—</span>
         </div>
-        <div class="mast-controls">
-          <button id="theme-btn" type="button" class="btn-theme" title="Cycle theme (T)">OBSIDIAN</button>
+        <div class="mast-btns">
+          <button id="density-btn" class="btn-ctrl" type="button" title="Toggle 10ft / Compact (D)">10FT</button>
+          <button id="theme-btn" class="btn-ctrl" type="button" title="Cycle theme (T)">OBSIDIAN</button>
         </div>
       </div>
     </header>
@@ -44,280 +46,219 @@
       <div id="alert-items" class="alert-items"></div>
     </div>
 
-    <main class="grid">
-      <!-- Column 1: Compute & Memory -->
-      <section class="col" aria-label="Compute and memory">
+    <main class="main-stack">
+      <!-- Priority Band 1: Compute/Thermals/Power · GPU & Live AI · Top 5 Processes -->
+      <section id="band-primary" class="band-primary">
+        <!-- Card 1: Compute, Thermals & Power -->
         <article class="card">
           <div class="card-head">
-            <span class="kicker">Processor</span>
-            <span id="cpu-meta" class="card-meta">—</span>
+            <span class="kicker">CPU &amp; Compute</span>
+            <span id="cpu-meta" class="card-meta tabular">—</span>
           </div>
-          <div class="hero-row">
-            <div class="hero-main">
-              <span id="cpu-pct" class="hero-num mono">—</span>
+          <div class="kpi-strip">
+            <div class="hero-block">
+              <span id="cpu-total" class="hero-num tabular">—</span>
               <span class="hero-unit">%</span>
             </div>
-            <div class="hero-pair">
-              <div class="kpi-mini">
-                <span class="kpi-mini-label">Temp</span>
-                <span id="cpu-temp" class="kpi-mini-val">—</span>
+            <div class="side-kpis">
+              <div class="side-kpi">
+                <span class="side-k">TEMP</span>
+                <span id="cpu-temp" class="side-v tabular">—</span>
               </div>
-              <div class="kpi-mini">
-                <span class="kpi-mini-label">Freq</span>
-                <span id="cpu-freq" class="kpi-mini-val">—</span>
+              <div id="cpu-power-box" class="side-kpi hidden">
+                <span class="side-k">CPU PWR</span>
+                <span id="cpu-power" class="side-v tabular">—</span>
+              </div>
+              <div id="sys-power-box" class="side-kpi hidden">
+                <span class="side-k">COMPUTE</span>
+                <span id="sys-power" class="side-v tabular">—</span>
               </div>
             </div>
           </div>
           <div class="chart-wrap">
             <svg id="cpu-chart" viewBox="0 0 400 76" preserveAspectRatio="none" aria-label="CPU utilization history"></svg>
-            <div class="chart-legend">
-              <span class="legend-series"><span class="legend-swatch"><span class="swatch"></span>total %</span></span>
-              <span id="cpu-chart-scale">scale 0–100%</span>
+          </div>
+          <div id="core-grid" class="core-grid compact-only"></div>
+          <div class="mem-block">
+            <div class="mem-head">
+              <span class="kicker-inline">MEMORY</span>
+              <span id="mem-headline" class="mem-val tabular">—</span>
+              <span id="mem-pct" class="mem-pct tabular">—</span>
+              <span id="swap-val" class="mem-swap tabular">SWAP —</span>
+            </div>
+            <div class="bar-track bar-lg">
+              <div id="mem-bar-active" class="bar-fill bar-accent"></div>
+              <div id="mem-bar-cached" class="bar-fill bar-muted"></div>
+            </div>
+            <div class="bar-caption tabular">
+              <span id="mem-cap-left">—</span>
+              <span id="mem-cap-right">—</span>
             </div>
           </div>
-          <div id="core-grid" class="core-grid" aria-label="Per-core CPU utilization"></div>
         </article>
 
+        <!-- Card 2: Accelerator & Live AI Inference Stage -->
+        <article id="accel-card" class="card accel-card">
+          <div id="gpu-section" class="sub-panel">
+            <div class="card-head">
+              <span id="gpu-title" class="kicker">GPU</span>
+              <div class="head-pills">
+                <span id="gpu-pstate" class="mini-tag hidden">—</span>
+                <span id="gpu-driver-pill" class="pill pill-muted hidden">—</span>
+              </div>
+            </div>
+            <div class="kpi-strip">
+              <div class="hero-block">
+                <span id="gpu-util" class="hero-num tabular">—</span>
+                <span class="hero-unit">%</span>
+              </div>
+              <div class="side-kpis">
+                <div class="side-kpi">
+                  <span class="side-k">TEMP</span>
+                  <span id="gpu-temp" class="side-v tabular">—</span>
+                </div>
+                <div class="side-kpi">
+                  <span class="side-k">POWER</span>
+                  <span id="gpu-power" class="side-v tabular">—</span>
+                </div>
+                <div id="gpu-fan-box" class="side-kpi hidden">
+                  <span class="side-k">FAN</span>
+                  <span id="gpu-fan" class="side-v tabular">—</span>
+                </div>
+              </div>
+            </div>
+            <div class="bar-block">
+              <div class="bar-caption tabular">
+                <span id="gpu-tdp-left">Power headroom</span>
+                <span id="gpu-clocks">—</span>
+              </div>
+              <div class="bar-track bar-md">
+                <div id="gpu-power-bar" class="bar-fill bar-accent-2"></div>
+                <div id="gpu-tdp-tick" class="tdp-tick"></div>
+              </div>
+            </div>
+            <div class="bar-block">
+              <div class="bar-caption tabular">
+                <span id="gpu-vram-text">VRAM —</span>
+                <span id="gpu-mem-util">—</span>
+              </div>
+              <div class="bar-track bar-md">
+                <div id="gpu-vram-bar" class="bar-fill bar-vram"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="inference-section" class="sub-panel inference-panel">
+            <div class="card-head">
+              <span class="kicker">AI Inference</span>
+              <span id="inf-state-pill" class="pill pill-ok">LOADED</span>
+            </div>
+            <div class="inf-body">
+              <div class="inf-left">
+                <div id="inf-model" class="inf-model">—</div>
+                <div id="inf-meta" class="inf-meta tabular">—</div>
+                <div id="inf-sub" class="inf-sub tabular">—</div>
+              </div>
+              <div class="inf-tok-block">
+                <span id="inf-tok-label" class="side-k">LAST TOK/S</span>
+                <div class="inf-tok-row">
+                  <span id="inf-tok-val" class="inf-tok-val tabular">—</span>
+                  <span class="inf-tok-unit">tok/s</span>
+                </div>
+              </div>
+            </div>
+            <div id="inf-chart-wrap" class="chart-wrap chart-sm hidden">
+              <svg id="inf-chart" viewBox="0 0 400 44" preserveAspectRatio="none" aria-label="Tokens per second history"></svg>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 3: Top Processes (10+ ft legible) -->
         <article class="card">
-          <div class="card-head">
-            <span class="kicker">Memory &amp; Swap</span>
-            <span id="mem-meta" class="card-meta">—</span>
-          </div>
-          <div class="hero-row">
-            <div class="hero-main">
-              <span id="mem-used" class="hero-num mono">—</span>
-              <span id="mem-unit" class="hero-unit">GiB</span>
-            </div>
-            <div class="hero-pair">
-              <div class="kpi-mini">
-                <span class="kpi-mini-label">Used</span>
-                <span id="mem-pct" class="kpi-mini-val">—</span>
-              </div>
-              <div class="kpi-mini">
-                <span class="kpi-mini-label">Swap</span>
-                <span id="swap-val" class="kpi-mini-val">—</span>
-              </div>
-            </div>
-          </div>
-          <div class="bar-block">
-            <div class="bar-track">
-              <div id="mem-bar-used" class="bar-fill"></div>
-              <div id="mem-bar-cached" class="bar-fill cached"></div>
-            </div>
-            <div class="bar-caption">
-              <span id="mem-caption-left">active — · cached —</span>
-              <span id="mem-caption-right">free —</span>
-            </div>
-          </div>
-        </article>
-
-        <article class="card card-grow">
           <div class="card-head">
             <span class="kicker">Top Processes</span>
-            <span class="card-meta">procfs</span>
+            <span id="proc-meta" class="card-meta">CPU · RSS</span>
           </div>
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>PID</th>
-                <th>Process</th>
-                <th class="r">CPU</th>
-                <th class="r">RSS</th>
-              </tr>
-            </thead>
-            <tbody id="proc-body"></tbody>
-          </table>
+          <div id="proc-list" class="proc-list"></div>
         </article>
       </section>
 
-      <!-- Column 2: Accelerator & Platform Services -->
-      <section class="col" aria-label="Accelerator and platform services">
-        <article id="gpu-card" class="card">
-          <div class="card-head">
-            <span id="gpu-kicker" class="kicker">Graphics / Accelerator</span>
-            <span id="gpu-driver-pill" class="pill pill-ok"><span class="dot"></span><span id="gpu-driver-text">DRIVER OK</span></span>
-          </div>
-          <div class="hero-row">
-            <div class="hero-main">
-              <span id="gpu-util" class="hero-num mono">—</span>
-              <span class="hero-unit">%</span>
-            </div>
-            <div class="hero-pair">
-              <div class="kpi-mini">
-                <span class="kpi-mini-label">Temp</span>
-                <span id="gpu-temp" class="kpi-mini-val">—</span>
-              </div>
-              <div class="kpi-mini">
-                <span class="kpi-mini-label">Power</span>
-                <span id="gpu-power" class="kpi-mini-val kpi-accent-2">—</span>
-              </div>
-            </div>
-          </div>
-          <div class="bar-block">
-            <div class="bar-track">
-              <div id="gpu-vram-bar" class="bar-fill"></div>
-            </div>
-            <div class="bar-caption">
-              <span id="gpu-vram-left">VRAM —</span>
-              <span id="gpu-source">—</span>
-            </div>
-          </div>
-          <div class="chart-wrap tall">
-            <svg id="gpu-chart" viewBox="0 0 400 76" preserveAspectRatio="none" aria-label="GPU utilization and power history"></svg>
-            <div class="chart-legend">
-              <span class="legend-series">
-                <span class="legend-swatch"><span class="swatch"></span>util %</span>
-                <span class="legend-swatch"><span class="swatch s2"></span>power W</span>
-              </span>
-              <span id="gpu-chart-scale">60s window</span>
-            </div>
-          </div>
-        </article>
-
-        <article class="card card-grow">
-          <div class="card-head">
-            <span class="kicker">Services &amp; Health</span>
-            <span id="svc-meta" class="card-meta">read-only</span>
-          </div>
-          <div class="svc-list">
-            <div id="row-ai" class="svc-row hidden">
-              <div>
-                <div class="svc-name">Merlin AI Controller</div>
-                <div id="ai-detail" class="svc-detail">—</div>
-              </div>
-              <div class="svc-right">
-                <span id="ai-pill" class="pill"><span class="dot"></span><span id="ai-mode">—</span></span>
-              </div>
-            </div>
-            <div id="row-ci" class="svc-row hidden">
-              <div>
-                <div class="svc-name">CI Runner Dispatcher</div>
-                <div id="ci-detail" class="svc-detail">—</div>
-              </div>
-              <div class="svc-right">
-                <div id="ci-slots" class="slots"></div>
-                <span id="ci-pill" class="pill"><span class="dot"></span><span id="ci-mode">—</span></span>
-              </div>
-            </div>
-            <div id="row-sunshine" class="svc-row hidden">
-              <div>
-                <div class="svc-name">Sunshine Streaming</div>
-                <div class="svc-detail">NVENC · KMS capture · :47989</div>
-              </div>
-              <div class="svc-right">
-                <span id="sunshine-pill" class="pill"><span class="dot"></span><span id="sunshine-state">—</span></span>
-              </div>
-            </div>
-            <div id="row-backups" class="svc-row hidden">
-              <div>
-                <div class="svc-name">Household Backups</div>
-                <div id="backups-detail" class="svc-detail">node-exporter textfiles</div>
-              </div>
-              <div id="backups-pills" class="svc-right"></div>
-            </div>
-            <div id="row-apt" class="svc-row hidden">
-              <div>
-                <div class="svc-name">Pending Package Updates</div>
-                <div id="apt-detail" class="svc-detail">apt.prom</div>
-              </div>
-              <div class="svc-right">
-                <span id="apt-pill" class="pill"><span id="apt-val">—</span></span>
-              </div>
-            </div>
-            <div class="svc-row">
-              <div>
-                <div class="svc-name">Systemd Units</div>
-                <div id="systemd-detail" class="svc-detail">failed units monitor</div>
-              </div>
-              <div class="svc-right">
-                <span id="systemd-pill" class="pill pill-ok"><span class="dot"></span><span id="systemd-state">0 FAILED</span></span>
-              </div>
-            </div>
-          </div>
-          <ul id="failed-list" class="failed-list hidden" aria-label="Failed systemd units"></ul>
-          <div id="healthy-note" class="healthy-note hidden"><span>All monitored systemd units healthy</span><span id="healthy-meta">0 failed</span></div>
-        </article>
-      </section>
-
-      <!-- Column 3: Network & Storage -->
-      <section class="col" aria-label="Network and storage">
+      <!-- Secondary Band 2: Network & Disk I/O · Storage & NVMe · Dynamic Services -->
+      <section class="band-secondary">
+        <!-- Card 4: Network & Disk I/O -->
         <article class="card">
           <div class="card-head">
-            <span class="kicker">Network Throughput</span>
-            <span id="net-meta" class="card-meta">—</span>
+            <span class="kicker">Network &amp; Disk I/O</span>
+            <span id="net-meta" class="card-meta tabular">—</span>
           </div>
-          <div class="hero-row">
-            <div class="kpi-mini left">
-              <span class="kpi-mini-label">Receive (RX)</span>
-              <span class="hero-main"><span id="net-rx" class="hero-num mono kpi-accent">—</span><span class="hero-unit">Mb/s</span></span>
+          <div class="io-grid">
+            <div class="io-block">
+              <div class="io-kpis tabular">
+                <div class="io-kv">
+                  <span class="side-k-plain">RX Mb/s</span>
+                  <span id="net-rx" class="io-val c-accent">—</span>
+                </div>
+                <div class="io-kv">
+                  <span class="side-k-plain">TX Mb/s</span>
+                  <span id="net-tx" class="io-val c-accent-2">—</span>
+                </div>
+              </div>
+              <div class="chart-wrap chart-io">
+                <svg id="net-chart" viewBox="0 0 400 58" preserveAspectRatio="none" aria-label="Network throughput"></svg>
+              </div>
+              <div id="net-totals" class="bar-caption tabular">—</div>
             </div>
-            <div class="kpi-mini">
-              <span class="kpi-mini-label">Transmit (TX)</span>
-              <span class="hero-main"><span id="net-tx" class="hero-num mono kpi-accent-2">—</span><span class="hero-unit">Mb/s</span></span>
+            <div class="io-block">
+              <div class="io-kpis tabular">
+                <div class="io-kv">
+                  <span class="side-k-plain">READ MB/s</span>
+                  <span id="disk-read" class="io-val c-accent">—</span>
+                </div>
+                <div class="io-kv">
+                  <span class="side-k-plain">WRITE MB/s</span>
+                  <span id="disk-write" class="io-val c-accent-2">—</span>
+                </div>
+              </div>
+              <div class="chart-wrap chart-io">
+                <svg id="disk-chart" viewBox="0 0 400 58" preserveAspectRatio="none" aria-label="Disk throughput"></svg>
+              </div>
+              <div id="disk-iops" class="bar-caption tabular">—</div>
             </div>
-          </div>
-          <div class="chart-wrap tall">
-            <svg id="net-chart" viewBox="0 0 400 76" preserveAspectRatio="none" aria-label="Network RX and TX history"></svg>
-            <div class="chart-legend">
-              <span class="legend-series">
-                <span class="legend-swatch"><span class="swatch"></span>RX</span>
-                <span class="legend-swatch"><span class="swatch s2"></span>TX</span>
-              </span>
-              <span id="net-chart-scale">—</span>
-            </div>
-          </div>
-          <div class="bar-caption">
-            <span id="net-total-rx">total RX —</span>
-            <span id="net-total-tx">total TX —</span>
           </div>
         </article>
 
+        <!-- Card 5: Storage & NVMe -->
         <article class="card">
-          <div class="card-head">
-            <span class="kicker">Disk I/O</span>
-            <span id="disk-io-meta" class="card-meta">—</span>
-          </div>
-          <div class="hero-row">
-            <div class="kpi-mini left">
-              <span class="kpi-mini-label">Read</span>
-              <span class="hero-main"><span id="disk-read" class="hero-num mono kpi-accent">—</span><span class="hero-unit">MB/s</span></span>
-            </div>
-            <div class="kpi-mini">
-              <span class="kpi-mini-label">Write</span>
-              <span class="hero-main"><span id="disk-write" class="hero-num mono kpi-accent-2">—</span><span class="hero-unit">MB/s</span></span>
-            </div>
-          </div>
-          <div class="chart-wrap">
-            <svg id="disk-chart" viewBox="0 0 400 76" preserveAspectRatio="none" aria-label="Disk read and write history"></svg>
-            <div class="chart-legend">
-              <span class="legend-series">
-                <span class="legend-swatch"><span class="swatch"></span>read</span>
-                <span class="legend-swatch"><span class="swatch s2"></span>write</span>
-              </span>
-              <span id="disk-chart-scale">—</span>
-            </div>
-          </div>
-        </article>
-
-        <article class="card card-grow">
           <div class="card-head">
             <span class="kicker">Storage &amp; NVMe</span>
-            <span id="storage-meta" class="card-meta">—</span>
+            <span id="storage-meta" class="card-meta tabular">—</span>
           </div>
           <div id="mount-list" class="mount-list"></div>
           <div id="smart-strip" class="smart-strip hidden">
-            <div class="smart-kv"><span class="smart-k">Spare</span><span id="nvme-spare" class="smart-v">—</span></div>
-            <div class="smart-kv"><span class="smart-k">Temp</span><span id="nvme-temp" class="smart-v">—</span></div>
-            <div class="smart-kv"><span class="smart-k">Read / Write</span><span id="nvme-tb" class="smart-v">—</span></div>
-            <div class="smart-kv"><span class="smart-k">Errors</span><span id="nvme-err" class="smart-v">—</span></div>
+            <div class="smart-kv"><span class="smart-k">TEMP</span><span id="nvme-temp" class="smart-v tabular">—</span></div>
+            <div class="smart-kv"><span class="smart-k">SPARE</span><span id="nvme-spare" class="smart-v tabular">—</span></div>
+            <div class="smart-kv"><span class="smart-k">WEAR</span><span id="nvme-wear" class="smart-v tabular">—</span></div>
+            <div class="smart-kv"><span class="smart-k">TBW</span><span id="nvme-tb" class="smart-v tabular">—</span></div>
+            <div class="smart-kv"><span class="smart-k">ERRORS</span><span id="nvme-err" class="smart-v tabular">—</span></div>
           </div>
+        </article>
+
+        <!-- Card 6: Dynamic Host Services -->
+        <article class="card">
+          <div class="card-head">
+            <span class="kicker">Services &amp; Health</span>
+            <span id="svc-meta" class="card-meta">dynamic</span>
+          </div>
+          <div id="svc-list" class="svc-list"></div>
+          <div id="failed-list" class="failed-list hidden"></div>
+          <div id="healthy-note" class="healthy-note hidden">All systemd units healthy</div>
         </article>
       </section>
     </main>
 
     <footer class="footer">
-      <span id="footer-left">watchglass v0.2.1 · loopback telemetry</span>
-      <span>T theme · P pause · R refresh · F11 fullscreen</span>
+      <span id="footer-left">watchglass v0.3.0 · loopback telemetry</span>
+      <span>T theme · D 10ft/compact · P pause · R refresh · F11 fullscreen</span>
     </footer>
   </div>
   <script src="/static/app.js"></script>

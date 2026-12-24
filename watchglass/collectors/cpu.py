@@ -1,8 +1,9 @@
-"""CPU utilization (total + per-core), frequency, and thermal collector."""
+"""CPU utilization (total + per-core), frequency, thermal, and power collector."""
 
 from __future__ import annotations
 
 from pathlib import Path
+import time
 
 from .base import RingBuffer, find_hwmon_temps, read_text, safe_delta
 
@@ -44,6 +45,16 @@ def _pct(curr: tuple[int, int], prev: tuple[int, int] | None) -> float:
     return round(min(100.0, max(0.0, (d_busy / d_all) * 100.0)), 1)
 
 
+def _read_int(path: Path) -> int | None:
+    raw = read_text(path).strip()
+    if not raw:
+        return None
+    try:
+        return int(raw)
+    except ValueError:
+        return None
+
+
 class CpuCollector:
     def __init__(
         self,
@@ -55,7 +66,10 @@ class CpuCollector:
         self.sys_root = Path(sys_root)
         self._prev_total: tuple[int, int] | None = None
         self._prev_cores: dict[int, tuple[int, int]] = {}
+        self._prev_rapl: tuple[int, float] | None = None
         self._history = RingBuffer(history_length)
+        self._temp_history = RingBuffer(history_length)
+        self._power_history = RingBuffer(history_length)
 
     def _read_freq_ghz(self) -> float | None:
         freqs: list[float] = []
@@ -86,7 +100,46 @@ class CpuCollector:
                 return val
         return max(val for _, val in temps)
 
-    def collect(self) -> dict:
+    def _read_power_w(self, mono: float) -> float | None:
+        # 1. Intel/AMD RAPL energy counter (when readable by current user)
+        rapl_dir = self.sys_root / "class" / "powercap" / "intel-rapl:0"
+        energy = _read_int(rapl_dir / "energy_uj")
+        if energy is not None:
+            max_energy = _read_int(rapl_dir / "max_energy_range_uj") or 0
+            watts: float | None = None
+            if self._prev_rapl is not None:
+                prev_e, prev_t = self._prev_rapl
+                dt_s = mono - prev_t
+                if dt_s >= 0.1:
+                    delta_uj = energy - prev_e
+                    if delta_uj < 0 and max_energy > 0:
+                        delta_uj += max_energy
+                    if delta_uj >= 0:
+                        w = (delta_uj / 1_000_000.0) / dt_s
+                        if 0.0 <= w <= 1000.0:
+                            watts = round(w, 1)
+            self._prev_rapl = (energy, mono)
+            return watts
+
+        # 2. CPU hwmon power sensors (if exposed)
+        hwmon_root = self.sys_root / "class" / "hwmon"
+        if hwmon_root.is_dir():
+            for hdir in sorted(hwmon_root.glob("hwmon*")):
+                name = read_text(hdir / "name").strip()
+                if not name.startswith(("coretemp", "k10temp", "zenpower", "cpu_thermal")):
+                    continue
+                for fname in ("power1_average", "power1_input"):
+                    uw = _read_int(hdir / fname)
+                    if uw is not None and uw >= 0:
+                        return round(uw / 1_000_000.0, 1)
+        return None
+
+    def record_external_power(self, watts: float | None) -> None:
+        if watts is not None:
+            self._power_history.append(watts)
+
+    def collect(self, now_mono: float | None = None) -> dict:
+        mono = time.monotonic() if now_mono is None else now_mono
         total, cores = parse_proc_stat(read_text(self.proc_root / "stat"))
         total_pct = _pct(total, self._prev_total) if total is not None else 0.0
         core_pcts = [
@@ -98,11 +151,22 @@ class CpuCollector:
         self._prev_total = total
         self._prev_cores = cores
 
+        temp_c = self._read_temp_c()
+        if temp_c is not None:
+            self._temp_history.append(temp_c)
+
+        power_w = self._read_power_w(mono)
+        if power_w is not None:
+            self._power_history.append(power_w)
+
         return {
             "total_pct": total_pct,
             "core_count": len(cores),
             "cores_pct": core_pcts,
             "freq_ghz": self._read_freq_ghz(),
-            "temp_c": self._read_temp_c(),
+            "temp_c": temp_c,
+            "power_w": power_w,
             "history": self._history.values(),
+            "temp_history": self._temp_history.values(),
+            "power_history": self._power_history.values(),
         }

@@ -141,6 +141,7 @@ class PromTextfileCollector:
             "gpu": None,
             "driver": None,
             "nvme": None,
+            "rapl_energy_j": None,
             "merlin_ai": None,
             "ci_runner": None,
             "backups": [],
@@ -166,10 +167,17 @@ class PromTextfileCollector:
                 temp = _first_sample(host_s, "nvidia_gpu_temperature_celsius")
                 util = _first_sample(host_s, "nvidia_gpu_utilization_ratio")
                 power = _first_sample(host_s, "nvidia_gpu_power_draw_watts")
+                limit = _first_sample(host_s, "nvidia_gpu_power_limit_watts")
+                mem_util = _first_sample(host_s, "nvidia_gpu_memory_utilization_ratio")
+                fan = _first_sample(host_s, "nvidia_gpu_fan_speed_ratio")
+                clk_gfx = _first_sample(host_s, "nvidia_gpu_clock_graphics_hz")
+                clk_mem = _first_sample(host_s, "nvidia_gpu_clock_memory_hz")
+                pstate = _first_sample(host_s, "nvidia_gpu_pstate")
                 name = mem_used[0].get("name", "NVIDIA GPU") if mem_used else "NVIDIA GPU"
                 used_b = mem_used[1] if mem_used else 0.0
                 total_b = mem_total[1] if mem_total else 0.0
                 result["gpu"] = {
+                    "vendor": "nvidia",
                     "source": "merlin_host.prom",
                     "stale": host_stale,
                     "age_seconds": host_age,
@@ -180,8 +188,19 @@ class PromTextfileCollector:
                     "temp_c": round(temp[1], 1) if temp else None,
                     "utilization_pct": round(util[1] * 100.0, 1) if util else None,
                     "power_w": round(power[1], 1) if power else None,
-                    "power_limit_w": None,
+                    "power_limit_w": round(limit[1], 1) if limit else None,
+                    "memory_util_pct": round(mem_util[1] * 100.0, 1) if mem_util else None,
+                    "fan_pct": round(fan[1] * 100.0, 1) if fan else None,
+                    "clock_graphics_mhz": int(clk_gfx[1] / 1_000_000) if clk_gfx else None,
+                    "clock_mem_mhz": int(clk_mem[1] / 1_000_000) if clk_mem else None,
+                    "pstate": f"P{int(pstate[1])}" if pstate else None,
+                    "encoder_fps": None,
                 }
+
+            for s_name, labels, val in host_s:
+                if s_name == "merlin_cpu_rapl_energy_joules_total" and labels.get("zone", "").startswith("package"):
+                    result["rapl_energy_j"] = val
+                    break
 
             ai_up = _first_sample(host_s, "merlin_ai_controller_up")
             ai_mode = _active_mode(host_s, "merlin_ai_mode")
@@ -240,6 +259,7 @@ class PromTextfileCollector:
             spare = _first_sample(nvme_s, "nvme_available_spare_ratio")
             crit = _first_sample(nvme_s, "nvme_critical_warning")
             media_err = _first_sample(nvme_s, "nvme_media_errors_total")
+            wear = _first_sample(nvme_s, "nvme_percentage_used_ratio")
             du_read = _first_sample(nvme_s, "nvme_data_units_read_total")
             du_write = _first_sample(nvme_s, "nvme_data_units_written_total")
             # NVMe spec: 1 data unit = 1000 * 512 bytes = 512,000 bytes
@@ -248,6 +268,7 @@ class PromTextfileCollector:
                 "device": info[0].get("device", "") if info else "",
                 "firmware": info[0].get("firmware", "") if info else "",
                 "spare_pct": round(spare[1] * 100.0, 1) if spare else None,
+                "wear_pct": round(wear[1] * 100.0, 1) if wear else None,
                 "critical_warning": int(crit[1]) if crit else 0,
                 "media_errors": int(media_err[1]) if media_err else 0,
                 "total_read_tb": round((du_read[1] * 512_000.0) / 1e12, 2) if du_read else None,

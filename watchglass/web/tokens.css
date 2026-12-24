@@ -1,70 +1,87 @@
-/* watchglass OKLCH Design Tokens — governed by DESIGN.md */
+/* watchglass — perceptual OKLCH design tokens (3 high-contrast themes) */
 
 :root,
 [data-theme="obsidian"] {
-  color-scheme: dark;
-  --bg: oklch(0.165 0.008 260);
-  --surface: oklch(0.200 0.009 260);
-  --surface-sunken: oklch(0.145 0.007 260);
-  --rule: oklch(0.290 0.010 260);
-  --rule-strong: oklch(0.400 0.012 260);
-  --ink: oklch(0.920 0.008 85);
-  --ink-muted: oklch(0.700 0.010 250);
-  --ink-subtle: oklch(0.560 0.010 250);
-  --accent: oklch(0.740 0.105 225);
-  --accent-soft: oklch(0.740 0.105 225 / 0.14);
-  --accent-2: oklch(0.750 0.095 160);
-  --accent-2-soft: oklch(0.750 0.095 160 / 0.12);
-  --ok: oklch(0.745 0.120 150);
-  --ok-bg: oklch(0.745 0.120 150 / 0.12);
-  --warn: oklch(0.800 0.135 78);
-  --warn-bg: oklch(0.800 0.135 78 / 0.12);
-  --crit: oklch(0.705 0.165 28);
-  --crit-bg: oklch(0.705 0.165 28 / 0.14);
-  --font-sans: "Ubuntu", "Noto Sans", "Liberation Sans", system-ui, sans-serif;
-  --font-mono: "Ubuntu Mono", "DejaVu Sans Mono", "Liberation Mono", ui-monospace, monospace;
+  --bg: oklch(0.145 0.008 260);
+  --surface: oklch(0.185 0.010 260);
+  --surface-elev: oklch(0.215 0.012 260);
+  --surface-sunken: oklch(0.128 0.007 260);
+  --rule: oklch(0.295 0.012 260);
+  --rule-strong: oklch(0.410 0.015 260);
+  --ink: oklch(0.945 0.006 85);
+  --ink-muted: oklch(0.735 0.012 250);
+  --ink-subtle: oklch(0.600 0.012 250);
+  --accent: oklch(0.745 0.125 225);
+  --accent-2: oklch(0.765 0.115 155);
+  --accent-live: oklch(0.755 0.165 48);
+  --vram: oklch(0.745 0.135 285);
+  --ok: oklch(0.760 0.135 150);
+  --warn: oklch(0.805 0.150 78);
+  --crit: oklch(0.705 0.185 28);
+  --cool: oklch(0.760 0.090 220);
+  --warm: oklch(0.830 0.095 95);
+  --ok-bg: oklch(0.760 0.135 150 / 0.14);
+  --warn-bg: oklch(0.805 0.150 78 / 0.15);
+  --crit-bg: oklch(0.705 0.185 28 / 0.18);
+  --live-bg: oklch(0.755 0.165 48 / 0.12);
+  --bar-load: oklch(0.745 0.125 225 / 0.16);
 }
 
 [data-theme="terafox"] {
-  color-scheme: dark;
-  --bg: oklch(0.175 0.020 215);
-  --surface: oklch(0.212 0.022 215);
-  --surface-sunken: oklch(0.150 0.018 215);
-  --rule: oklch(0.315 0.024 215);
-  --rule-strong: oklch(0.425 0.026 215);
-  --ink: oklch(0.910 0.015 190);
-  --ink-muted: oklch(0.705 0.022 200);
-  --ink-subtle: oklch(0.565 0.020 200);
-  --accent: oklch(0.745 0.115 185);
-  --accent-soft: oklch(0.745 0.115 185 / 0.15);
-  --accent-2: oklch(0.760 0.110 140);
-  --accent-2-soft: oklch(0.760 0.110 140 / 0.13);
-  --ok: oklch(0.755 0.125 148);
-  --ok-bg: oklch(0.755 0.125 148 / 0.12);
-  --warn: oklch(0.805 0.140 75);
-  --warn-bg: oklch(0.805 0.140 75 / 0.12);
-  --crit: oklch(0.710 0.165 26);
-  --crit-bg: oklch(0.710 0.165 26 / 0.14);
+  --bg: oklch(0.155 0.020 215);
+  --surface: oklch(0.198 0.024 215);
+  --surface-elev: oklch(0.228 0.026 215);
+  --surface-sunken: oklch(0.132 0.018 215);
+  --rule: oklch(0.320 0.026 215);
+  --rule-strong: oklch(0.435 0.030 215);
+  --ink: oklch(0.935 0.012 190);
+  --ink-muted: oklch(0.740 0.024 200);
+  --ink-subtle: oklch(0.605 0.022 200);
+  --accent: oklch(0.760 0.125 185);
+  --accent-2: oklch(0.775 0.120 140);
+  --accent-live: oklch(0.775 0.155 55);
+  --vram: oklch(0.755 0.130 275);
+  --ok: oklch(0.775 0.135 148);
+  --warn: oklch(0.815 0.150 75);
+  --crit: oklch(0.715 0.180 26);
+  --cool: oklch(0.770 0.100 205);
+  --warm: oklch(0.835 0.100 92);
+  --ok-bg: oklch(0.775 0.135 148 / 0.15);
+  --warn-bg: oklch(0.815 0.150 75 / 0.16);
+  --crit-bg: oklch(0.715 0.180 26 / 0.18);
+  --live-bg: oklch(0.775 0.155 55 / 0.13);
+  --bar-load: oklch(0.760 0.125 185 / 0.18);
 }
 
 [data-theme="paper"] {
-  color-scheme: light;
-  --bg: oklch(0.965 0.008 85);
+  --bg: oklch(0.955 0.008 85);
   --surface: oklch(0.992 0.004 85);
-  --surface-sunken: oklch(0.932 0.010 85);
-  --rule: oklch(0.840 0.012 85);
-  --rule-strong: oklch(0.680 0.014 85);
-  --ink: oklch(0.200 0.012 260);
-  --ink-muted: oklch(0.425 0.012 260);
-  --ink-subtle: oklch(0.540 0.012 260);
-  --accent: oklch(0.455 0.130 235);
-  --accent-soft: oklch(0.455 0.130 235 / 0.12);
-  --accent-2: oklch(0.455 0.115 155);
-  --accent-2-soft: oklch(0.455 0.115 155 / 0.10);
-  --ok: oklch(0.440 0.130 150);
-  --ok-bg: oklch(0.440 0.130 150 / 0.10);
-  --warn: oklch(0.495 0.145 65);
-  --warn-bg: oklch(0.495 0.145 65 / 0.11);
-  --crit: oklch(0.465 0.175 28);
-  --crit-bg: oklch(0.465 0.175 28 / 0.10);
+  --surface-elev: oklch(0.970 0.007 85);
+  --surface-sunken: oklch(0.915 0.010 85);
+  --rule: oklch(0.805 0.014 85);
+  --rule-strong: oklch(0.610 0.018 85);
+  --ink: oklch(0.165 0.012 260);
+  --ink-muted: oklch(0.390 0.014 260);
+  --ink-subtle: oklch(0.500 0.012 260);
+  --accent: oklch(0.420 0.145 235);
+  --accent-2: oklch(0.420 0.135 155);
+  --accent-live: oklch(0.520 0.185 40);
+  --vram: oklch(0.440 0.145 285);
+  --ok: oklch(0.420 0.145 150);
+  --warn: oklch(0.490 0.155 62);
+  --crit: oklch(0.460 0.195 28);
+  --cool: oklch(0.420 0.120 230);
+  --warm: oklch(0.470 0.125 82);
+  --ok-bg: oklch(0.420 0.145 150 / 0.13);
+  --warn-bg: oklch(0.520 0.155 65 / 0.15);
+  --crit-bg: oklch(0.460 0.195 28 / 0.14);
+  --live-bg: oklch(0.520 0.185 40 / 0.12);
+  --bar-load: oklch(0.420 0.145 235 / 0.14);
+}
+
+:root {
+  --font-sans: "Ubuntu", "Noto Sans", "Liberation Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "Ubuntu Mono", "DejaVu Sans Mono", "Liberation Mono", ui-monospace, monospace;
+  --border-w: 2px;
+  --radius: 4px;
 }

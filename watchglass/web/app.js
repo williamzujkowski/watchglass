@@ -1,56 +1,94 @@
-/* watchglass — zero-CDN, strict-CSP, textContent-only telemetry renderer */
+/* watchglass v0.3.0 — zero-CDN, strict-CSP (DOM APIs only), distance-first dynamic UI */
 (function () {
   "use strict";
 
-  const THEMES = ["obsidian", "terafox", "paper"];
   const SVG_NS = "http://www.w3.org/2000/svg";
+  const THEMES = ["obsidian", "terafox", "paper"];
+  const DENSITIES = ["distance", "compact"];
   const params = new URLSearchParams(window.location.search);
   const STATIC_MODE = params.get("static") === "1";
 
-  let state = {
+  const state = {
     theme: "obsidian",
+    density: "distance",
     paused: false,
-    lastSnapshotAt: 0,
-    lastSnapshot: null,
     eventSource: null,
     retryDelay: 1000,
     retryTimer: null,
+    lastSnapshot: null,
+    lastSnapshotAt: 0,
+    pixelShiftEnabled: true,
     shiftStep: 0,
-    pixelShiftEnabled: !STATIC_MODE,
   };
 
   function el(id) {
     return document.getElementById(id);
   }
 
-  function setText(id, value) {
+  function setText(id, text) {
     const node = el(id);
-    if (node) node.textContent = value;
+    if (node) node.textContent = text;
   }
 
-  function clearChildren(node) {
-    while (node && node.firstChild) node.removeChild(node.firstChild);
+  function clearNode(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
   }
 
-  function svgEl(tag, attrs) {
-    const node = document.createElementNS(SVG_NS, tag);
-    for (const [k, v] of Object.entries(attrs || {})) {
-      node.setAttribute(k, String(v));
-    }
+  function make(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
     return node;
   }
 
-  function formatBytes(bytes) {
-    if (!Number.isFinite(bytes) || bytes < 0) return "—";
-    if (bytes >= 1e12) return (bytes / 1e12).toFixed(2) + " TB";
-    if (bytes >= 1024 ** 3) return (bytes / 1024 ** 3).toFixed(1) + " GiB";
-    if (bytes >= 1024 ** 2) return (bytes / 1024 ** 2).toFixed(0) + " MiB";
-    if (bytes >= 1024) return (bytes / 1024).toFixed(0) + " KiB";
-    return bytes + " B";
+  function fmtBytes(bytes, decimals) {
+    if (bytes === null || bytes === undefined || !isFinite(bytes)) return "—";
+    const d = decimals === undefined ? 1 : decimals;
+    const units = ["B", "KiB", "MiB", "GiB", "TiB"];
+    let v = Math.max(0, bytes);
+    let idx = 0;
+    while (v >= 1024 && idx < units.length - 1) {
+      v /= 1024;
+      idx += 1;
+    }
+    return `${v.toFixed(idx === 0 ? 0 : d)} ${units[idx]}`;
   }
 
-  function applyTheme(name, persist) {
-    const chosen = THEMES.includes(name) ? name : "obsidian";
+  function fmtCtx(tokens) {
+    if (!tokens) return "";
+    if (tokens >= 1024) return `${Math.round(tokens / 1024)}K ctx`;
+    return `${tokens} ctx`;
+  }
+
+  function tempClass(c) {
+    if (c === null || c === undefined || !isFinite(c)) return "";
+    if (c >= 85) return "temp-crit";
+    if (c >= 75) return "temp-hot";
+    if (c >= 60) return "temp-warm";
+    return "temp-cool";
+  }
+
+  function setTemp(id, c) {
+    const node = el(id);
+    if (!node) return;
+    node.classList.remove("temp-cool", "temp-warm", "temp-hot", "temp-crit");
+    if (c === null || c === undefined || !isFinite(c)) {
+      node.textContent = "—";
+      return;
+    }
+    node.textContent = `${Math.round(c)}°C`;
+    const cls = tempClass(c);
+    if (cls) node.classList.add(cls);
+  }
+
+  function setPill(node, variant, label) {
+    if (!node) return;
+    node.className = `pill pill-${variant}`;
+    node.textContent = label;
+  }
+
+  function applyTheme(theme, persist) {
+    const chosen = THEMES.includes(theme) ? theme : "obsidian";
     state.theme = chosen;
     document.documentElement.setAttribute("data-theme", chosen);
     setText("theme-btn", chosen.toUpperCase());
@@ -59,502 +97,513 @@
     }
   }
 
+  function applyDensity(density, persist) {
+    const chosen = DENSITIES.includes(density) ? density : "distance";
+    state.density = chosen;
+    document.documentElement.setAttribute("data-density", chosen);
+    setText("density-btn", chosen === "distance" ? "10FT" : "COMPACT");
+    if (persist) {
+      try { window.localStorage.setItem("watchglass-density", chosen); } catch (_) { /* ignore */ }
+    }
+  }
+
   function cycleTheme() {
-    const idx = THEMES.indexOf(state.theme);
-    applyTheme(THEMES[(idx + 1) % THEMES.length], true);
+    applyTheme(THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length], true);
   }
 
-  function setPill(pillEl, variant, text) {
-    if (!pillEl) return;
-    pillEl.className = "pill" + (variant ? " pill-" + variant : "");
-    const spans = pillEl.querySelectorAll("span");
-    if (spans.length >= 2) {
-      spans[1].textContent = text;
-    } else if (spans.length === 1 && !spans[0].classList.contains("dot")) {
-      spans[0].textContent = text;
-    } else {
-      clearChildren(pillEl);
-      pillEl.appendChild(document.createTextNode(text));
-    }
+  function toggleDensity() {
+    applyDensity(state.density === "distance" ? "compact" : "distance", true);
   }
 
-  function renderChart(svgId, seriesA, seriesB, fixedMax) {
+  function svgEl(tag, attrs) {
+    const n = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, String(v));
+    return n;
+  }
+
+  function renderSparkline(svgId, seriesList, maxHint, heightVal) {
     const svg = el(svgId);
-    if (!svg) return 0;
-    clearChildren(svg);
-
+    if (!svg) return;
     const W = 400;
-    const H = 76;
-    const PAD = 5;
-    const usableH = H - PAD * 2;
+    const H = heightVal || 76;
+    const pad = 4;
+    clearNode(svg);
 
-    svg.appendChild(svgEl("line", { x1: 0, y1: PAD, x2: W, y2: PAD, class: "chart-ref" }));
-    svg.appendChild(svgEl("line", { x1: 0, y1: H / 2, x2: W, y2: H / 2, class: "chart-ref" }));
+    [0.5, 1.0].forEach((frac) => {
+      const y = pad + (H - pad * 2) * (1 - frac);
+      svg.appendChild(svgEl("line", {
+        x1: 0, x2: W, y1: y.toFixed(1), y2: y.toFixed(1),
+        stroke: "var(--rule)", "stroke-width": 1, "stroke-dasharray": "3 4",
+      }));
+    });
 
-    const valsA = Array.isArray(seriesA) ? seriesA : [];
-    const valsB = Array.isArray(seriesB) ? seriesB : [];
-    const maxObserved = Math.max(
-      fixedMax || 0,
-      ...valsA,
-      ...valsB,
-      fixedMax ? fixedMax : 1
-    );
-    const scaleMax = fixedMax ? fixedMax : Math.ceil(maxObserved * 1.15);
-
-    function pathPoints(arr) {
-      if (arr.length === 0) return [];
-      const denom = Math.max(1, arr.length - 1);
-      return arr.map((v, i) => {
-        const x = arr.length === 1 ? W : (i / denom) * W;
-        const clamped = Math.max(0, Math.min(scaleMax, Number(v) || 0));
-        const y = H - PAD - (clamped / scaleMax) * usableH;
-        return [x.toFixed(1), y.toFixed(1)];
+    let maxVal = maxHint || 1;
+    seriesList.forEach((s) => {
+      (s.values || []).forEach((v) => {
+        if (isFinite(v) && v > maxVal) maxVal = v;
       });
-    }
+    });
 
-    if (valsA.length > 0) {
-      const pts = pathPoints(valsA);
-      const dLine = pts.map((p, i) => (i === 0 ? "M" : "L") + p[0] + " " + p[1]).join(" ");
-      const dArea = dLine + ` L${pts[pts.length - 1][0]} ${H - PAD} L${pts[0][0]} ${H - PAD} Z`;
-      svg.appendChild(svgEl("path", { d: dArea, class: "chart-area-1" }));
-      svg.appendChild(svgEl("path", { d: dLine, class: "chart-line-1" }));
-    }
-
-    if (valsB.length > 0) {
-      const ptsB = pathPoints(valsB);
-      const dLineB = ptsB.map((p, i) => (i === 0 ? "M" : "L") + p[0] + " " + p[1]).join(" ");
-      svg.appendChild(svgEl("path", { d: dLineB, class: "chart-line-2" }));
-    }
-
-    return scaleMax;
-  }
-
-  function renderCores(cores) {
-    const container = el("core-grid");
-    if (!container) return;
-    if (!Array.isArray(cores) || cores.length === 0) {
-      container.classList.add("hidden");
-      return;
-    }
-    container.classList.remove("hidden");
-    const cols = cores.length <= 8 ? cores.length : 8;
-    container.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
-
-    if (container.childElementCount !== cores.length) {
-      clearChildren(container);
-      cores.forEach((_, idx) => {
-        const cell = document.createElement("div");
-        cell.className = "core-cell";
-        const track = document.createElement("div");
-        track.className = "core-track";
-        const fill = document.createElement("div");
-        fill.className = "core-fill";
-        track.appendChild(fill);
-        const lbl = document.createElement("span");
-        lbl.className = "core-lbl";
-        lbl.textContent = "C" + idx;
-        cell.appendChild(track);
-        cell.appendChild(lbl);
-        container.appendChild(cell);
+    seriesList.forEach((s) => {
+      const vals = (s.values || []).filter((v) => isFinite(v));
+      if (vals.length < 2) return;
+      const pts = vals.map((v, idx) => {
+        const x = (idx / Math.max(1, vals.length - 1)) * W;
+        const norm = Math.min(1, Math.max(0, v / maxVal));
+        const y = pad + (H - pad * 2) * (1 - norm);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
       });
-    }
-
-    cores.forEach((pct, idx) => {
-      const fill = container.children[idx].querySelector(".core-fill");
-      const val = Math.max(0, Math.min(100, Number(pct) || 0));
-      fill.style.height = Math.max(2, val).toFixed(0) + "%";
-      fill.className = "core-fill" + (val >= 90 ? " crit" : val >= 70 ? " warn" : "");
+      if (s.fill) {
+        const areaPts = [`0,${H - pad}`, ...pts, `${W},${H - pad}`].join(" ");
+        svg.appendChild(svgEl("polygon", { points: areaPts, fill: s.color, opacity: 0.16 }));
+      }
+      const attrs = {
+        points: pts.join(" "),
+        fill: "none",
+        stroke: s.color,
+        "stroke-width": s.strokeWidth || 2.4,
+        "stroke-linejoin": "round",
+        "stroke-linecap": "round",
+      };
+      if (s.dashed) attrs["stroke-dasharray"] = "6 4";
+      svg.appendChild(svgEl("polyline", attrs));
     });
   }
 
-  function formatRate(val) {
-    const num = Number(val || 0);
-    return num >= 10 ? num.toFixed(1) : num.toFixed(2);
-  }
-
-  function formatAge(seconds) {
-    const s = Math.max(0, Math.round(Number(seconds || 0)));
-    if (s >= 3600) return `${Math.floor(s / 3600)}h ago`;
-    if (s >= 60) return `${Math.floor(s / 60)}m ago`;
-    return `${s}s ago`;
-  }
-
-  function renderProcesses(procs) {
-    const tbody = el("proc-body");
-    if (!tbody) return;
-    clearChildren(tbody);
-    const list = Array.isArray(procs) ? procs.slice(0, 7) : [];
-    if (list.length === 0) {
-      const tr = document.createElement("tr");
-      const td = document.createElement("td");
-      td.colSpan = 4;
-      td.textContent = "No process data";
-      tr.appendChild(td);
-      tbody.appendChild(tr);
-      return;
-    }
-    list.forEach((p) => {
-      const tr = document.createElement("tr");
-      const tdPid = document.createElement("td");
-      tdPid.className = "mono";
-      tdPid.textContent = String(p.pid);
-      const tdName = document.createElement("td");
-      tdName.className = "proc-name";
-      tdName.textContent = String(p.name || "—");
-      const tdCpu = document.createElement("td");
-      tdCpu.className = "r mono";
-      tdCpu.textContent = Number(p.cpu_pct || 0).toFixed(1) + "%";
-      const tdRss = document.createElement("td");
-      tdRss.className = "r mono";
-      tdRss.textContent = formatBytes(Number(p.rss_bytes || 0));
-      tr.append(tdPid, tdName, tdCpu, tdRss);
-      tbody.appendChild(tr);
-    });
-  }
-
-  function renderMounts(mounts) {
-    const container = el("mount-list");
-    if (!container) return;
-    clearChildren(container);
-    const list = Array.isArray(mounts) ? mounts.slice(0, 4) : [];
-    list.forEach((m) => {
-      const pct = Math.max(0, Math.min(100, Number(m.used_pct) || 0));
-      const item = document.createElement("div");
-      item.className = "mount-item";
-
-      const head = document.createElement("div");
-      head.className = "mount-head";
-      const path = document.createElement("span");
-      path.className = "mount-path";
-      path.textContent = String(m.mount);
-      const stats = document.createElement("span");
-      stats.className = "mount-stats";
-      stats.textContent = `${formatBytes(m.used_bytes)} / ${formatBytes(m.total_bytes)} (${pct.toFixed(0)}%)`;
-      head.append(path, stats);
-
-      const track = document.createElement("div");
-      track.className = "bar-track";
-      const fill = document.createElement("div");
-      fill.className = "bar-fill" + (pct >= 90 ? " crit" : pct >= 75 ? " warn" : "");
-      fill.style.width = pct.toFixed(1) + "%";
-      track.appendChild(fill);
-
-      const sub = document.createElement("div");
-      sub.className = "mount-sub";
-      const fsSpan = document.createElement("span");
-      fsSpan.textContent = String(m.fstype || "fs") + (m.device ? " · " + String(m.device) : "");
-      const freeSpan = document.createElement("span");
-      freeSpan.textContent = m.avail_bytes != null ? `${formatBytes(m.avail_bytes)} free` : "";
-      sub.append(fsSpan, freeSpan);
-
-      item.append(head, track, sub);
-      container.appendChild(item);
-    });
-  }
-
-  function renderAlerts(alerts, connectionNote) {
+  function renderAlerts(alerts, connBanner) {
     const bar = el("alert-bar");
     const items = el("alert-items");
-    const tag = el("alert-tag");
-    if (!bar || !items || !tag) return;
+    clearNode(items);
 
-    const list = Array.isArray(alerts) ? alerts.slice() : [];
-    if (connectionNote) {
-      list.unshift(connectionNote);
-    }
+    const combined = [];
+    if (connBanner) combined.push(connBanner);
+    (alerts || []).forEach((a) => combined.push(a));
 
-    if (list.length === 0) {
+    if (combined.length === 0) {
       bar.classList.add("hidden");
       return;
     }
 
-    const hasCrit = list.some((a) => a.severity === "crit");
+    const hasCrit = combined.some((a) => a.severity === "crit");
     bar.classList.remove("hidden");
     bar.classList.toggle("warn-only", !hasCrit);
-    tag.textContent = hasCrit ? "ATTENTION" : "NOTICE";
+    setText("alert-tag", hasCrit ? "ATTENTION" : "NOTICE");
 
-    clearChildren(items);
-    list.slice(0, 4).forEach((a) => {
-      const span = document.createElement("span");
-      span.className = "alert-item";
-      const title = document.createElement("strong");
-      title.textContent = String(a.title || a.code || "Alert");
-      span.appendChild(title);
-      if (a.detail) {
-        const det = document.createElement("span");
-        det.className = "detail";
-        det.textContent = String(a.detail);
-        span.appendChild(det);
-      }
-      items.appendChild(span);
+    combined.slice(0, 3).forEach((a) => {
+      const wrap = make("span", "alert-item");
+      wrap.appendChild(make("span", "title", a.title || a.code || "Alert"));
+      if (a.detail) wrap.appendChild(make("span", "detail", a.detail));
+      items.appendChild(wrap);
     });
   }
 
+  function addSvcRow(container, name, detail, rightNodes) {
+    const row = make("div", "svc-row");
+    const left = make("div", "svc-left");
+    left.appendChild(make("span", "svc-name", name));
+    if (detail) left.appendChild(make("span", "svc-detail", detail));
+    const right = make("div", "svc-right");
+    rightNodes.forEach((n) => right.appendChild(n));
+    row.appendChild(left);
+    row.appendChild(right);
+    container.appendChild(row);
+  }
+
   function renderSnapshot(snap) {
+    if (!snap || typeof snap !== "object") return;
     state.lastSnapshot = snap;
     state.lastSnapshotAt = Date.now();
-    if (snap.meta && typeof snap.meta.pixel_shift === "boolean" && !STATIC_MODE) {
-      state.pixelShiftEnabled = snap.meta.pixel_shift;
+
+    const meta = snap.meta || {};
+    state.pixelShiftEnabled = meta.pixel_shift !== false;
+    if (!params.get("density") && meta.density && state.density !== meta.density) {
+      applyDensity(meta.density, false);
     }
 
     // Masthead
     const host = snap.host || {};
-    setText("hostname", host.hostname || "unknown");
-    const subParts = [host.os, host.kernel ? "kernel " + host.kernel : "", host.cpu_model].filter(Boolean);
-    setText("host-sub", subParts.join(" · "));
+    setText("hostname", host.hostname || "localhost");
+    const subParts = [host.os, host.kernel ? `kernel ${host.kernel}` : "", host.cpu_model].filter(Boolean);
+    setText("host-sub", subParts.join(" · ") || "Linux host");
     setText("uptime", host.uptime_display || "—");
-    const load = Array.isArray(host.load) ? host.load.map((v) => Number(v).toFixed(2)).join(" / ") : "—";
-    setText("load-inline", "load " + load);
-    setText("local-date", host.local_date || "—");
+    const load = Array.isArray(host.load) ? host.load.map((x) => Number(x).toFixed(2)).join(" / ") : "—";
+    setText("loadavg", `load ${load}`);
     setText("local-time", host.local_time || "—");
-    setText("local-tz", host.timezone || "");
+    setText("local-date", (host.local_date || "—").toUpperCase());
+    setText("timezone", host.timezone || "");
+
+    const bat = host.battery;
+    const batPill = el("battery-pill");
+    if (bat && bat.capacity_pct !== undefined) {
+      const pw = bat.power_w ? ` · ${bat.power_w}W` : "";
+      const v = bat.capacity_pct <= 15 && bat.status === "Discharging" ? "crit" : bat.status === "Charging" ? "ok" : "muted";
+      setPill(batPill, v, `BAT ${bat.capacity_pct}%${pw}`);
+    } else {
+      batPill.classList.add("hidden");
+    }
 
     const net = snap.network || {};
-    const primary = net.primary;
-    setText("primary-ip", primary && primary.ipv4 && primary.ipv4.length ? primary.ipv4[0] : "No IPv4");
-    if (primary) {
-      const spd = primary.speed_mbps ? ` · ${primary.speed_mbps} Mb/s` : "";
-      setText("primary-iface", `${primary.name} · ${primary.state}${spd}`);
-      setText("net-meta", `${primary.name}${spd}`);
-    } else {
-      setText("primary-iface", "no active link");
-      setText("net-meta", "offline");
+    const primaryObj = (net.interfaces || []).find((i) => i.name === net.primary) || (net.interfaces || [])[0];
+    setText("primary-ip", primaryObj && primaryObj.ipv4 ? primaryObj.ipv4 : "No IPv4");
+    const nicParts = [];
+    if (primaryObj) {
+      nicParts.push(primaryObj.name, (primaryObj.state || "").toUpperCase());
+      if (primaryObj.speed_mbps) nicParts.push(`${primaryObj.speed_mbps} Mb/s`);
     }
+    setText("primary-nic", nicParts.join(" · ") || "—");
 
-    // CPU
+    // Compute, Thermals & Power
     const cpu = snap.cpu || {};
-    const cpuOk = cpu.available !== false && cpu.total_pct != null;
-    el("cpu-pct").closest(".card").classList.toggle("is-stale", !cpuOk);
-    setText("cpu-pct", cpuOk ? Number(cpu.total_pct).toFixed(1) : "—");
-    setText("cpu-meta", !cpuOk ? "unavailable" : cpu.core_count ? `${cpu.core_count} threads` : "procfs");
-    setText("cpu-temp", cpu.temp_c != null ? `${Number(cpu.temp_c).toFixed(0)}°C` : "—");
-    setText("cpu-freq", cpu.freq_ghz != null ? `${Number(cpu.freq_ghz).toFixed(2)} GHz` : "—");
-    renderChart("cpu-chart", cpu.history || [], [], 100);
-    renderCores(cpu.cores_pct || []);
+    const pwr = snap.power_summary || {};
+    setText("cpu-total", cpu.total_pct !== undefined && cpu.total_pct !== null ? Number(cpu.total_pct).toFixed(0) : "—");
+    const cpuMetaParts = [];
+    if (cpu.core_count) cpuMetaParts.push(`${cpu.core_count}T`);
+    if (cpu.freq_ghz !== null && cpu.freq_ghz !== undefined) cpuMetaParts.push(`${Number(cpu.freq_ghz).toFixed(2)} GHz`);
+    setText("cpu-meta", cpuMetaParts.join(" · ") || "—");
+    setTemp("cpu-temp", cpu.temp_c);
 
-    // Memory & Swap
+    if (pwr.cpu_w !== null && pwr.cpu_w !== undefined) {
+      el("cpu-power-box").classList.remove("hidden");
+      setText("cpu-power", `${Math.round(pwr.cpu_w)}W`);
+    } else {
+      el("cpu-power-box").classList.add("hidden");
+    }
+    if (pwr.total_compute_w !== null && pwr.total_compute_w !== undefined && pwr.cpu_w !== null && pwr.gpu_w !== null) {
+      el("sys-power-box").classList.remove("hidden");
+      setText("sys-power", `${Math.round(pwr.total_compute_w)}W`);
+    } else {
+      el("sys-power-box").classList.add("hidden");
+    }
+
+    renderSparkline("cpu-chart", [{ values: cpu.history || [], color: "var(--accent)", fill: true }], 100, 76);
+
+    // Compact per-core bars
+    const coreGrid = el("core-grid");
+    clearNode(coreGrid);
+    (cpu.cores_pct || []).slice(0, 16).forEach((pct, idx) => {
+      const cell = make("div", "core-cell");
+      const track = make("div", "core-track");
+      const fill = make("div", "core-fill");
+      fill.style.height = `${Math.max(4, Math.min(100, pct))}%`;
+      track.appendChild(fill);
+      cell.appendChild(track);
+      cell.appendChild(make("span", "core-lbl", `C${idx}`));
+      coreGrid.appendChild(cell);
+    });
+
+    // Memory
     const mem = snap.memory || {};
-    const memOk = mem.available !== false && mem.total_bytes != null && mem.used_bytes != null;
-    el("mem-used").closest(".card").classList.toggle("is-stale", !memOk);
-    if (memOk) {
-      const usedGiB = (Number(mem.used_bytes) / 1024 ** 3).toFixed(1);
-      const totalGiB = (Number(mem.total_bytes) / 1024 ** 3).toFixed(1);
-      setText("mem-used", usedGiB);
-      setText("mem-unit", `/ ${totalGiB} GiB`);
-      setText("mem-pct", `${Number(mem.used_pct || 0).toFixed(0)}%`);
-      setText("mem-meta", mem.total_bytes ? `${totalGiB} GiB total` : "—");
-      const swapUsed = Number(mem.swap_used_bytes || 0);
-      const swapTot = Number(mem.swap_total_bytes || 0);
-      setText("swap-val", swapTot > 0 ? `${(swapUsed / 1024 ** 3).toFixed(1)}G` : "off");
-      const memUsedPct = Math.max(0, Math.min(100, Number(mem.used_pct) || 0));
-      const memCachedPct = Math.max(0, Math.min(100 - memUsedPct, Number(mem.cached_pct) || 0));
-      el("mem-bar-used").style.width = memUsedPct.toFixed(1) + "%";
-      el("mem-bar-used").className = "bar-fill" + (memUsedPct >= 90 ? " crit" : memUsedPct >= 80 ? " warn" : "");
-      el("mem-bar-cached").style.width = memCachedPct.toFixed(1) + "%";
-      setText("mem-caption-left", `active ${usedGiB} GiB · cached ${(Number(mem.cached_bytes || 0) / 1024 ** 3).toFixed(1)} GiB`);
-      setText("mem-caption-right", `avail ${(Number(mem.available_bytes || 0) / 1024 ** 3).toFixed(1)} GiB`);
-    } else {
-      setText("mem-used", "—");
-      setText("mem-unit", "GiB");
-      setText("mem-pct", "—");
-      setText("mem-meta", "unavailable");
-      setText("swap-val", "—");
-      el("mem-bar-used").style.width = "0%";
-      el("mem-bar-cached").style.width = "0%";
-      setText("mem-caption-left", "active — · cached —");
-      setText("mem-caption-right", "avail —");
-    }
+    const memUsedGiB = mem.used_bytes ? mem.used_bytes / 1073741824 : 0;
+    const memTotGiB = mem.total_bytes ? mem.total_bytes / 1073741824 : 0;
+    setText("mem-headline", mem.total_bytes ? `${memUsedGiB.toFixed(1)} / ${memTotGiB.toFixed(0)} GiB` : "—");
+    setText("mem-pct", mem.used_pct !== null && mem.used_pct !== undefined ? `${Math.round(mem.used_pct)}%` : "—");
+    setText("swap-val", mem.swap_total_bytes ? `SWAP ${fmtBytes(mem.swap_used_bytes, 1)}` : "NO SWAP");
+    el("mem-bar-active").style.width = `${Math.min(100, mem.used_pct || 0)}%`;
+    el("mem-bar-cached").style.width = `${Math.min(100 - (mem.used_pct || 0), mem.cached_pct || 0)}%`;
+    setText("mem-cap-left", mem.total_bytes ? `cached ${fmtBytes(mem.cached_bytes)}` : "—");
+    setText("mem-cap-right", mem.total_bytes ? `avail ${fmtBytes(mem.available_bytes)}` : "—");
 
-    renderProcesses(snap.processes || []);
-
-    // GPU
-    const gpuCard = el("gpu-card");
+    // Accelerator & AI Stage (adaptive!)
     const gpu = snap.gpu;
-    const svc = snap.services || {};
-    if (gpu) {
-      gpuCard.classList.remove("hidden");
-      gpuCard.classList.toggle("is-stale", Boolean(gpu.stale));
-      setText("gpu-kicker", gpu.name || "GPU");
-      setText("gpu-util", gpu.utilization_pct != null ? Number(gpu.utilization_pct).toFixed(0) : "—");
-      setText("gpu-temp", gpu.temp_c != null ? `${Number(gpu.temp_c).toFixed(0)}°C` : "—");
-      const pwr = gpu.power_w != null ? `${Number(gpu.power_w).toFixed(0)}W` : "—";
-      const lim = gpu.power_limit_w != null ? ` / ${Number(gpu.power_limit_w).toFixed(0)}W` : "";
-      setText("gpu-power", pwr + lim);
-      const vramPct = Math.max(0, Math.min(100, Number(gpu.memory_pct) || 0));
-      el("gpu-vram-bar").style.width = vramPct.toFixed(1) + "%";
-      el("gpu-vram-bar").className = "bar-fill" + (vramPct >= 92 ? " crit" : vramPct >= 80 ? " warn" : "");
-      setText(
-        "gpu-vram-left",
-        `VRAM ${(Number(gpu.memory_used_bytes || 0) / 1024 ** 3).toFixed(1)} / ${(Number(gpu.memory_total_bytes || 0) / 1024 ** 3).toFixed(1)} GiB (${vramPct.toFixed(0)}%)`
-      );
-      const ageSuffix = gpu.stale && gpu.age_seconds != null ? ` · stale ${formatAge(gpu.age_seconds)}` : "";
-      setText("gpu-source", gpu.source + ageSuffix);
-      renderChart("gpu-chart", gpu.util_history || [], (gpu.power_history || []).map((w) => Math.min(100, w / 3.5)), 100);
-      const drv = svc.driver;
-      if (drv) {
-        setPill(el("gpu-driver-pill"), drv.mismatch ? "crit" : "ok", drv.mismatch ? "DRV MISMATCH" : "DRIVER OK");
+    const inf = snap.inference;
+    const accelCard = el("accel-card");
+    const gpuSection = el("gpu-section");
+    const infSection = el("inference-section");
+    const bandPrimary = el("band-primary");
+
+    if (!gpu && !inf) {
+      accelCard.classList.add("hidden");
+      bandPrimary.classList.add("no-accel");
+    } else {
+      accelCard.classList.remove("hidden");
+      bandPrimary.classList.remove("no-accel");
+
+      if (gpu) {
+        gpuSection.classList.remove("hidden");
+        const shortName = (gpu.name || "GPU").replace(/^NVIDIA GeForce\s+/i, "");
+        setText("gpu-title", shortName);
+        if (gpu.pstate) {
+          el("gpu-pstate").classList.remove("hidden");
+          setText("gpu-pstate", gpu.pstate);
+        } else {
+          el("gpu-pstate").classList.add("hidden");
+        }
+        const drv = (snap.services || {}).driver;
+        if (drv) {
+          setPill(el("gpu-driver-pill"), drv.mismatch ? "crit" : "ok", drv.mismatch ? "DRV MISMATCH" : "DRV OK");
+        } else {
+          el("gpu-driver-pill").classList.add("hidden");
+        }
+
+        setText("gpu-util", gpu.utilization_pct !== null && gpu.utilization_pct !== undefined ? Math.round(gpu.utilization_pct) : "—");
+        setTemp("gpu-temp", gpu.temp_c);
+        setText("gpu-power", gpu.power_w !== null && gpu.power_w !== undefined ? `${Math.round(gpu.power_w)}W` : "—");
+        if (gpu.fan_pct !== null && gpu.fan_pct !== undefined) {
+          el("gpu-fan-box").classList.remove("hidden");
+          setText("gpu-fan", `${Math.round(gpu.fan_pct)}%`);
+        } else {
+          el("gpu-fan-box").classList.add("hidden");
+        }
+
+        const lim = gpu.power_limit_w;
+        const pBarBlock = el("gpu-power-bar").parentElement.parentElement;
+        if (lim) {
+          pBarBlock.classList.remove("hidden");
+          const pPct = gpu.power_w !== null ? Math.min(100, (gpu.power_w / lim) * 100) : 0;
+          const pBar = el("gpu-power-bar");
+          pBar.style.width = `${pPct}%`;
+          pBar.className = "bar-fill " + (pPct >= 90 ? "bar-crit" : pPct >= 75 ? "bar-warn" : "bar-accent-2");
+          setText("gpu-tdp-left", `TDP ${Math.round(gpu.power_w || 0)} / ${Math.round(lim)} W`);
+          el("gpu-tdp-tick").classList.remove("hidden");
+        } else {
+          pBarBlock.classList.add("hidden");
+        }
+
+        const clkParts = [];
+        if (gpu.clock_graphics_mhz) clkParts.push(`${gpu.clock_graphics_mhz} MHz`);
+        if (gpu.encoder_fps && gpu.encoder_fps > 0) clkParts.push(`NVENC ${Math.round(gpu.encoder_fps)}fps`);
+        setText("gpu-clocks", clkParts.join(" · ") || gpu.source || "");
+
+        const vUsedG = (gpu.memory_used_bytes || 0) / 1073741824;
+        const vTotG = (gpu.memory_total_bytes || 0) / 1073741824;
+        setText("gpu-vram-text", gpu.memory_total_bytes ? `VRAM ${vUsedG.toFixed(1)} / ${vTotG.toFixed(1)} GiB (${Math.round(gpu.memory_pct || 0)}%)` : "VRAM —");
+        setText("gpu-mem-util", gpu.memory_util_pct !== null && gpu.memory_util_pct !== undefined ? `BW ${Math.round(gpu.memory_util_pct)}%` : "");
+        el("gpu-vram-bar").style.width = `${Math.min(100, gpu.memory_pct || 0)}%`;
       } else {
-        setPill(el("gpu-driver-pill"), gpu.stale ? "warn" : "ok", gpu.stale ? "STALE" : "ONLINE");
+        gpuSection.classList.add("hidden");
       }
-    } else {
-      gpuCard.classList.add("hidden");
-    }
 
-    // Services
-    const ai = svc.merlin_ai;
-    el("row-ai").classList.toggle("hidden", !ai);
-    if (ai) {
-      const mode = String(ai.mode || "unknown").toUpperCase();
-      const variant = ai.mode === "ai" && ai.ready ? "ok" : ai.mode === "gaming" ? "accent" : "warn";
-      setPill(el("ai-pill"), variant, mode);
-      const parts = [ai.up ? "controller up" : "controller down", ai.ready ? "ready" : "not ready"];
-      if (ai.busy) parts.push("busy");
-      if (ai.generation != null) parts.push("gen " + ai.generation);
-      setText("ai-detail", parts.join(" · "));
-    }
+      if (inf) {
+        infSection.classList.remove("hidden");
+        const model = inf.model;
+        const gw = inf.gateway;
+        const live = Boolean(inf.streaming);
+        infSection.classList.toggle("inference-live", live);
 
-    const ci = svc.ci_runner;
-    el("row-ci").classList.toggle("hidden", !ci);
-    if (ci) {
-      const mode = String(ci.mode || "unknown").toUpperCase();
-      setPill(el("ci-pill"), ci.mode === "serving" ? "ok" : ci.mode === "error" ? "crit" : "warn", mode);
-      setText("ci-detail", `${ci.slots_registered || 0} JIT slot(s) registered`);
-      const slotsEl = el("ci-slots");
-      clearChildren(slotsEl);
-      const slots = Array.isArray(ci.slots) && ci.slots.length > 0
-        ? ci.slots
-        : Array.from({ length: Math.min(3, ci.slots_registered || 0) }, (_, i) => ({ id: String(i + 1), active: true }));
-      slots.slice(0, 4).forEach((s) => {
-        const chip = document.createElement("span");
-        chip.className = "slot-chip" + (s.active ? " active" : "");
-        chip.textContent = "0" + s.id;
-        slotsEl.appendChild(chip);
-      });
-    }
+        if (live) {
+          setPill(el("inf-state-pill"), "live", "STREAMING");
+        } else if (gw && gw.state === "prefilling") {
+          setPill(el("inf-state-pill"), "live", "PREFILL");
+        } else if (gw && gw.state === "queued") {
+          setPill(el("inf-state-pill"), "warn", `QUEUE ${gw.queue_depth}`);
+        } else if (model) {
+          setPill(el("inf-state-pill"), "ok", "LOADED");
+        } else {
+          setPill(el("inf-state-pill"), "muted", "IDLE");
+        }
 
-    const sun = svc.sunshine;
-    el("row-sunshine").classList.toggle("hidden", !sun || !sun.available);
-    if (sun && sun.available) {
-      setPill(el("sunshine-pill"), sun.running ? "ok" : "warn", sun.running ? "LISTENING" : "STOPPED");
-    }
+        const modelName = (gw && gw.active_profile) || (model && model.name) || (gw && gw.last_profile) || "No model loaded";
+        setText("inf-model", modelName);
 
-    const backups = Array.isArray(svc.backups) ? svc.backups : [];
-    el("row-backups").classList.toggle("hidden", backups.length === 0);
-    if (backups.length > 0) {
-      const bPills = el("backups-pills");
-      clearChildren(bPills);
-      backups.forEach((b) => {
-        const chip = document.createElement("span");
-        const v = b.ok === false ? "crit" : b.stale ? "warn" : b.ok === true ? "ok" : "";
-        chip.className = "pill" + (v ? " pill-" + v : "");
-        chip.textContent = String(b.name || "").toUpperCase();
-        bPills.appendChild(chip);
-      });
-    }
+        const metaParts = [];
+        if (model) {
+          if (model.context_length) metaParts.push(fmtCtx(model.context_length));
+          if (model.size_vram_bytes) metaParts.push(`${fmtBytes(model.size_vram_bytes, 1)} VRAM`);
+          if (model.quantization) metaParts.push(model.quantization);
+        }
+        setText("inf-meta", metaParts.join(" · ") || (gw ? `queue ${gw.queue_depth}` : "—"));
 
-    const apt = svc.apt_updates;
-    el("row-apt").classList.toggle("hidden", !apt);
-    if (apt) {
-      const sec = Number(apt.security || 0);
-      const pend = Number(apt.pending || 0);
-      const v = sec > 0 ? "warn" : pend > 0 ? "accent" : "ok";
-      setPill(el("apt-pill"), v, `${pend} PENDING${sec > 0 ? ` (${sec} SEC)` : ""}`);
-    }
+        const subInf = [];
+        if (gw) {
+          if (gw.last_prompt_tok_s !== null) subInf.push(`prefill ${Math.round(gw.last_prompt_tok_s)} t/s`);
+          if (gw.last_ttft_s !== null) subInf.push(`TTFT ${gw.last_ttft_s.toFixed(2)}s`);
+          if (gw.requests_ok) subInf.push(`${gw.requests_ok} reqs`);
+        } else if (model && model.runner) {
+          subInf.push(`runner ${model.runner}`);
+        }
+        setText("inf-sub", subInf.join(" · ") || "awaiting inference");
 
-    const sd = svc.systemd || {};
-    const fCount = Number(sd.failed_count || 0);
-    setPill(el("systemd-pill"), !sd.available ? "" : fCount > 0 ? "crit" : "ok", !sd.available ? "N/A" : `${fCount} FAILED`);
-    const fl = el("failed-list");
-    const hn = el("healthy-note");
-    if (fCount > 0 && Array.isArray(sd.failed)) {
-      fl.classList.remove("hidden");
-      if (hn) hn.classList.add("hidden");
-      clearChildren(fl);
-      sd.failed.slice(0, 5).forEach((u) => {
-        const li = document.createElement("li");
-        const n = document.createElement("span");
-        n.className = "u-name";
-        n.textContent = String(u.unit);
-        const s = document.createElement("span");
-        s.className = "u-state";
-        s.textContent = String(u.state || "failed");
-        li.append(n, s);
-        fl.appendChild(li);
-      });
-      if (sd.failed.length > 5) {
-        const li = document.createElement("li");
-        const n = document.createElement("span");
-        n.className = "u-state";
-        n.textContent = `+${sd.failed.length - 5} more failed unit(s)`;
-        li.appendChild(n);
-        fl.appendChild(li);
+        const tokVal = live ? inf.active_tok_s : inf.last_tok_s;
+        setText("inf-tok-label", live ? "LIVE TOK/S" : "LAST TOK/S");
+        setText("inf-tok-val", tokVal !== null && tokVal !== undefined ? tokVal.toFixed(tokVal >= 100 ? 0 : 1) : "—");
+
+        const chartWrap = el("inf-chart-wrap");
+        const hasHistory = (inf.tok_s_history || []).some((v) => v > 0);
+        if (live || hasHistory) {
+          chartWrap.classList.remove("hidden");
+          renderSparkline("inf-chart", [{ values: inf.tok_s_history || [], color: "var(--accent-live)", fill: true, strokeWidth: 2.6 }], 20, 44);
+        } else {
+          chartWrap.classList.add("hidden");
+        }
+      } else {
+        infSection.classList.add("hidden");
       }
-    } else {
-      fl.classList.add("hidden");
-      if (hn) hn.classList.toggle("hidden", !sd.available);
     }
 
-    // Network
-    const netOk = net.available !== false && net.rx_mbps != null && net.tx_mbps != null;
-    el("net-rx").closest(".card").classList.toggle("is-stale", !netOk);
-    setText("net-rx", netOk ? formatRate(net.rx_mbps) : "—");
-    setText("net-tx", netOk ? formatRate(net.tx_mbps) : "—");
-    const netMax = renderChart("net-chart", net.rx_history || [], net.tx_history || [], 0);
-    setText("net-chart-scale", netOk ? `auto 0–${netMax} Mb/s` : "unavailable");
-    setText("net-total-rx", `total RX ${net.total_rx_bytes != null ? formatBytes(Number(net.total_rx_bytes)) : "—"}`);
-    setText("net-total-tx", `total TX ${net.total_tx_bytes != null ? formatBytes(Number(net.total_tx_bytes)) : "—"}`);
+    // Top 5 Processes (distance-legible with inline load bar)
+    const procList = el("proc-list");
+    clearNode(procList);
+    const procs = (snap.processes || []).slice(0, 5);
+    const maxCpu = Math.max(100, ...procs.map((p) => p.cpu_pct || 0));
+    procs.forEach((p) => {
+      const row = make("div", "proc-row");
+      const bar = make("div", "proc-bar");
+      bar.style.width = `${Math.min(100, Math.max(2, ((p.cpu_pct || 0) / maxCpu) * 100))}%`;
+      row.appendChild(bar);
+      row.appendChild(make("span", "proc-name", p.name || "?"));
+      const stats = make("div", "proc-stats");
+      stats.appendChild(make("span", "proc-cpu", `${Number(p.cpu_pct || 0).toFixed(1)}%`));
+      stats.appendChild(make("span", "proc-rss", fmtBytes(p.rss_bytes, 1)));
+      row.appendChild(stats);
+      procList.appendChild(row);
+    });
 
-    // Disk
+    // Network & Disk I/O
+    setText("net-meta", primaryObj ? `${primaryObj.name} · ${primaryObj.speed_mbps || "?"} Mb/s` : "—");
+    setText("net-rx", net.rx_mbps !== null && net.rx_mbps !== undefined ? `${Number(net.rx_mbps).toFixed(2)}` : "—");
+    setText("net-tx", net.tx_mbps !== null && net.tx_mbps !== undefined ? `${Number(net.tx_mbps).toFixed(2)}` : "—");
+    setText("net-totals", `RX ${fmtBytes(net.total_rx_bytes, 0)} · TX ${fmtBytes(net.total_tx_bytes, 0)}`);
+    renderSparkline("net-chart", [
+      { values: net.rx_history || [], color: "var(--accent)", fill: true },
+      { values: net.tx_history || [], color: "var(--accent-2)", dashed: true },
+    ], 1, 58);
+
     const disk = snap.disk || {};
     const io = disk.io || {};
-    const diskOk = disk.available !== false && io.read_mb_s != null && io.write_mb_s != null;
-    el("disk-read").closest(".card").classList.toggle("is-stale", !diskOk);
-    setText("disk-read", diskOk ? formatRate(io.read_mb_s) : "—");
-    setText("disk-write", diskOk ? formatRate(io.write_mb_s) : "—");
-    setText("disk-io-meta", diskOk ? `${Number(io.read_iops || 0).toFixed(0)} R / ${Number(io.write_iops || 0).toFixed(0)} W IOPS` : "unavailable");
-    const diskMax = renderChart("disk-chart", io.read_history || [], io.write_history || [], 0);
-    setText("disk-chart-scale", diskOk ? `auto 0–${diskMax} MB/s` : "unavailable");
+    setText("disk-read", io.read_mb_s !== null && io.read_mb_s !== undefined ? `${Number(io.read_mb_s).toFixed(1)}` : "—");
+    setText("disk-write", io.write_mb_s !== null && io.write_mb_s !== undefined ? `${Number(io.write_mb_s).toFixed(1)}` : "—");
+    setText("disk-iops", `${Math.round(io.read_iops || 0)} R / ${Math.round(io.write_iops || 0)} W IOPS`);
+    renderSparkline("disk-chart", [
+      { values: io.read_history || [], color: "var(--accent)", fill: true },
+      { values: io.write_history || [], color: "var(--accent-2)", dashed: true },
+    ], 1, 58);
 
-    renderMounts(disk.mounts || []);
+    // Storage & NVMe
     const nvme = disk.nvme;
-    setText("storage-meta", nvme && nvme.model ? nvme.model : `${(disk.mounts || []).length} mount(s)`);
+    setText("storage-meta", (nvme && nvme.model) || (disk.temp_c ? `NVMe ${Math.round(disk.temp_c)}°C` : "filesystems"));
+    const mountList = el("mount-list");
+    clearNode(mountList);
+    (disk.mounts || []).slice(0, 3).forEach((m) => {
+      const item = make("div", "mount-item");
+      const head = make("div", "mount-head tabular");
+      head.appendChild(make("span", "", m.mount));
+      head.appendChild(make("span", "mount-free", `${Math.round(m.used_pct)}% · ${fmtBytes(m.avail_bytes, 0)} free`));
+      const track = make("div", "bar-track bar-sm");
+      const fill = make("div", "bar-fill " + (m.used_pct >= 90 ? "bar-crit" : m.used_pct >= 75 ? "bar-warn" : "bar-accent"));
+      fill.style.width = `${Math.min(100, m.used_pct || 0)}%`;
+      track.appendChild(fill);
+      item.appendChild(head);
+      item.appendChild(track);
+      mountList.appendChild(item);
+    });
+
     const smart = el("smart-strip");
     if (nvme) {
       smart.classList.remove("hidden");
-      setText("nvme-spare", nvme.spare_pct != null ? `${Number(nvme.spare_pct).toFixed(0)}%` : "—");
-      setText("nvme-temp", disk.temp_c != null ? `${Number(disk.temp_c).toFixed(0)}°C` : "—");
-      setText("nvme-tb", nvme.total_read_tb != null ? `${nvme.total_read_tb} / ${nvme.total_written_tb} TB` : "—");
-      setText("nvme-err", `${nvme.media_errors || 0} / warn ${nvme.critical_warning || 0}`);
+      setTemp("nvme-temp", disk.temp_c);
+      setText("nvme-spare", nvme.spare_pct !== null && nvme.spare_pct !== undefined ? `${Math.round(nvme.spare_pct)}%` : "—");
+      setText("nvme-wear", nvme.wear_pct !== null && nvme.wear_pct !== undefined ? `${Math.round(nvme.wear_pct)}%` : "—");
+      setText("nvme-tb", nvme.total_written_tb !== null && nvme.total_written_tb !== undefined ? `${Math.round(nvme.total_written_tb)}T` : "—");
+      const errNode = el("nvme-err");
+      const errCount = nvme.media_errors || 0;
+      const errNew = nvme.media_errors_new !== undefined ? nvme.media_errors_new : errCount;
+      const base = nvme.media_errors_baseline || 0;
+      if (nvme.critical_warning > 0 || errNew > 0) {
+        errNode.className = "smart-v tabular c-warn";
+        errNode.textContent = errNew > 0 ? `+${errNew} NEW` : `WARN ${nvme.critical_warning}`;
+      } else if (base > 0) {
+        errNode.className = "smart-v tabular c-ok";
+        errNode.textContent = `${errCount} hist`;
+      } else {
+        errNode.className = "smart-v tabular c-ok";
+        errNode.textContent = "0";
+      }
     } else {
       smart.classList.add("hidden");
     }
 
-    // Alerts & status pill
-    const meta = snap.meta || {};
-    const hasCollectorErrors = Array.isArray(meta.collector_errors) && meta.collector_errors.length > 0;
+    // Dynamic Host Services (renders ONLY services present on this host!)
+    const svcs = snap.services || {};
+    const svcList = el("svc-list");
+    clearNode(svcList);
+    let shownCount = 0;
+
+    if (svcs.merlin_ai) {
+      const ai = svcs.merlin_ai;
+      const variant = ai.mode === "ai" && ai.ready ? "ok" : ai.mode === "gaming" ? "warn" : ai.up ? "warn" : "crit";
+      addSvcRow(svcList, "AI Controller", `${ai.up ? "up" : "down"} · gen ${ai.generation || "—"}`, [
+        make("span", `pill pill-${variant}`, (ai.mode || "OFF").toUpperCase()),
+      ]);
+      shownCount += 1;
+    }
+
+    if (svcs.ci_runner) {
+      const ci = svcs.ci_runner;
+      const chips = (ci.slots || []).map((s) => make("span", "slot-chip" + (s.active ? "" : " off"), String(s.id).padStart(2, "0")));
+      const cv = ci.mode === "serving" ? "ok" : ci.mode === "paused" ? "warn" : "crit";
+      chips.push(make("span", `pill pill-${cv}`, (ci.mode || "OFF").toUpperCase()));
+      addSvcRow(svcList, "CI Runner", `${ci.slots_registered || 0} slot(s)`, chips);
+      shownCount += 1;
+    }
+
+    if (svcs.sunshine) {
+      const sun = svcs.sunshine;
+      addSvcRow(svcList, "Sunshine Stream", `:${sun.port || 47989}`, [
+        make("span", `pill pill-${sun.running ? "ok" : "muted"}`, sun.running ? "UP" : "OFF"),
+      ]);
+      shownCount += 1;
+    }
+
+    if (svcs.backups && svcs.backups.length > 0) {
+      const chips = svcs.backups.map((b) => {
+        const cls = b.ok === true && !b.stale ? "ok" : b.ok === false ? "crit" : "warn";
+        return make("span", `pill pill-${cls}`, b.name.toUpperCase());
+      });
+      addSvcRow(svcList, "Backups", "off-host verification", chips);
+      shownCount += 1;
+    }
+
+    if (svcs.apt_updates) {
+      const apt = svcs.apt_updates;
+      const pv = apt.security > 0 ? "crit" : apt.pending > 0 ? "warn" : "ok";
+      addSvcRow(svcList, "APT Updates", apt.security > 0 ? `${apt.security} security` : "packages", [
+        make("span", `pill pill-${pv}`, `${apt.pending} PENDING`),
+      ]);
+      shownCount += 1;
+    }
+
+    const sd = svcs.systemd || {};
+    setText("svc-meta", shownCount > 0 ? `${shownCount} active checks` : "systemd");
+    const failedList = el("failed-list");
+    const healthyNote = el("healthy-note");
+    if (sd.available && sd.failed_count > 0) {
+      failedList.classList.remove("hidden");
+      healthyNote.classList.add("hidden");
+      clearNode(failedList);
+      const units = (sd.failed || []).slice(0, 3).map((u) => u.unit.replace(/\.service$/, ""));
+      const extra = sd.failed_count > 3 ? ` +${sd.failed_count - 3} more` : "";
+      failedList.textContent = `${sd.failed_count} failed: ${units.join(", ")}${extra}`;
+    } else if (sd.available) {
+      failedList.classList.add("hidden");
+      healthyNote.classList.remove("hidden");
+    } else {
+      failedList.classList.add("hidden");
+      healthyNote.classList.add("hidden");
+    }
+
+    // Masthead status & alerts
+    const hasErrs = Array.isArray(meta.collector_errors) && meta.collector_errors.length > 0;
     if (!state.paused) {
-      const hasCrit = (snap.alerts || []).some((a) => a.severity === "crit");
-      if (hasCollectorErrors) {
+      if (inf && inf.streaming) {
+        setPill(el("status-pill"), "live", "INFERENCING");
+      } else if (hasErrs) {
         setPill(el("status-pill"), "warn", "DEGRADED");
       } else {
-        setPill(el("status-pill"), hasCrit ? "warn" : "ok", "LIVE");
+        setPill(el("status-pill"), (snap.alerts || []).some((a) => a.severity === "crit") ? "warn" : "ok", "LIVE");
       }
       el("shell").classList.remove("disconnected-dim");
     }
     renderAlerts(snap.alerts || [], null);
 
     // Footer
-    const errs = hasCollectorErrors
-      ? ` · collector errors: ${meta.collector_errors.join(", ")}`
-      : "";
-    setText("footer-left", `watchglass v${meta.version || "0.2.1"} · ${window.location.host} · ${meta.interval_seconds || 1}s SSE${errs}`);
+    const errSuffix = hasErrs ? ` · errors: ${meta.collector_errors.join(", ")}` : "";
+    setText("footer-left", `watchglass v${meta.version || "0.3.0"} · ${window.location.host} · ${meta.interval_seconds || 1}s SSE${errSuffix}`);
   }
 
   function showConnectionState(label, variant, detail) {
     setPill(el("status-pill"), variant, label);
     el("shell").classList.toggle("disconnected-dim", variant === "crit" || variant === "warn");
-    const alerts = state.lastSnapshot ? state.lastSnapshot.alerts || [] : [];
-    renderAlerts(alerts, {
+    renderAlerts(state.lastSnapshot ? state.lastSnapshot.alerts || [] : [], {
       severity: variant === "crit" ? "crit" : "warn",
       title: `Telemetry stream ${label.toLowerCase()}`,
       detail: detail || "",
@@ -625,15 +674,21 @@
     el("shell").style.transform = `translate(${dx}px, ${dy}px)`;
   }
 
-  // Initialize theme (URL query > localStorage > obsidian)
-  let stored = null;
-  try { stored = window.localStorage.getItem("watchglass-theme"); } catch (_) { /* ignore */ }
-  applyTheme(params.get("theme") || stored || "obsidian", false);
+  let storedTheme = null;
+  let storedDensity = null;
+  try {
+    storedTheme = window.localStorage.getItem("watchglass-theme");
+    storedDensity = window.localStorage.getItem("watchglass-density");
+  } catch (_) { /* ignore */ }
+  applyTheme(params.get("theme") || storedTheme || "obsidian", false);
+  applyDensity(params.get("density") || storedDensity || "distance", false);
 
   el("theme-btn").addEventListener("click", cycleTheme);
+  el("density-btn").addEventListener("click", toggleDensity);
   document.addEventListener("keydown", (evt) => {
     if (evt.ctrlKey || evt.metaKey || evt.altKey) return;
     if (evt.key === "t" || evt.key === "T") cycleTheme();
+    else if (evt.key === "d" || evt.key === "D") toggleDensity();
     else if (evt.key === "p" || evt.key === "P") togglePause();
     else if (evt.key === "r" || evt.key === "R") fetchOnce();
   });

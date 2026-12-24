@@ -1,10 +1,10 @@
 # watchglass — Design System Contract (`DESIGN.md`)
 
-> OpenDesign-style design contract governing tokens, typography, spacing, layout, contrast, and component states for **watchglass**.
+> OpenDesign-style design contract governing tokens, typography, spacing, layout, contrast, and component states for **watchglass v0.3.0** (`nexus-agents` Vote 5 `vote-1798126960919-8h8v58u`, 6–1).
 
 ## 1. Identity & Principles
 
-**Archetype:** Editorial Instrument Broadsheet (inspired by Remarque + precision lab instrumentation).
+**Archetype:** Distance-First Dark-Cockpit Broadsheet (10–12 ft viewing distance on `1920x1080` displays).
 
 1. **Reading comfort over ornamentation:** Designed for an always-on `1920x1080` monitor viewed from 6–10 feet away. Calm, low-chroma surfaces; zero neon glows, zero spinning rings, zero gratuitous gradients.
 2. **Typography is the primary hierarchy:** Large tabular numerals anchor each band; uppercase tracked micro-labels sit quietly beside them; `1px` hairline rules separate regions without heavy boxes or drop shadows.
@@ -65,7 +65,7 @@ Padding: `20px 26px 14px`. Outer shell fills `100vh` as a vertical flex/grid sta
      - **Network card:** Primary interface + speed + IPv4/IPv6 + link state; RX/TX Mbps heroes; dual 60-sample SVG sparkline (RX solid `--accent`, TX dashed/distinct `--accent-2`); session totals.
      - **Disk I/O card:** Read/Write MB/s heroes + IOPS; dual 60-sample SVG sparkline.
      - **Storage card:** Real mounted filesystems (`/`, `/boot`, `/boot/efi`, etc.) with crisp utilization bars and free/total GiB; NVMe SMART health footer strip (model, spare `%`, temp, warnings, media errors).
-4. **Footer (`auto`, ~26px):** `watchglass v0.2.1` · endpoint · cadence · keyboard hints (`T theme · P pause · R refresh · F11 fullscreen`).
+4. **Footer (`auto`, ~24px):** `watchglass v0.3.0` · endpoint · cadence · keyboard hints (`T theme · D 10ft/compact · P pause · R refresh · F11 fullscreen`).
 
 ## 5. Component & State Rules
 

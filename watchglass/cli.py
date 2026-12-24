@@ -11,7 +11,7 @@ import threading
 
 from . import __version__
 from .collectors.registry import TelemetryRegistry
-from .config import VALID_THEMES, load_config
+from .config import VALID_DENSITIES, VALID_THEMES, load_config
 from .server import WatchglassDaemon
 from .viewer import run_viewer
 
@@ -29,6 +29,8 @@ def _apply_overrides(args: argparse.Namespace):
         overrides["interval_seconds"] = args.interval
     if getattr(args, "theme", None) is not None:
         overrides["theme"] = args.theme
+    if getattr(args, "density", None) is not None:
+        overrides["density"] = args.density
     if getattr(args, "windowed", False):
         overrides["fullscreen"] = False
     if getattr(args, "fullscreen", False):
@@ -56,6 +58,7 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--allow-lan", action="store_true", help="Explicitly permit non-loopback bind")
         p.add_argument("--interval", type=float, help="Collection interval in seconds")
         p.add_argument("--theme", choices=VALID_THEMES, help="Default theme")
+        p.add_argument("--density", choices=VALID_DENSITIES, help="Display density (distance or compact)")
         p.add_argument("--no-pixel-shift", action="store_true", help="Disable burn-in pixel shift")
         p.add_argument("--fixture", help="Serve a static JSON snapshot fixture instead of live collectors")
 

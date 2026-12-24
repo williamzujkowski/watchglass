@@ -38,6 +38,6 @@ jobs:
         run: python -m pytest -W error::DeprecationWarning -W error::PendingDeprecationWarning tests/ -v
       - name: Check CLI snapshot smoke (--config before and after subcommand)
         run: |
-          python -m watchglass snapshot | python -c 'import json,sys; d=json.load(sys.stdin); assert d["schema"]==1 and d["meta"]["version"]=="0.2.1"'
+          python -m watchglass snapshot | python -c 'import json,sys; d=json.load(sys.stdin); assert d["schema"]==1 and d["meta"]["version"]=="0.3.0"'
           python -m watchglass snapshot --config /dev/null | python -c 'import json,sys; d=json.load(sys.stdin); assert d["schema"]==1'
           python -m watchglass --config /dev/null snapshot | python -c 'import json,sys; d=json.load(sys.stdin); assert d["schema"]==1'

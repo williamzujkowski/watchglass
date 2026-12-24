@@ -71,9 +71,40 @@ def format_uptime(seconds: float) -> str:
     return f"{minutes}m"
 
 
+def read_battery(sys_root: str | Path = "/sys") -> dict | None:
+    """Auto-detect laptop battery telemetry if present."""
+    ps_dir = Path(sys_root) / "class" / "power_supply"
+    if not ps_dir.is_dir():
+        return None
+    for bat in sorted(ps_dir.glob("BAT*")):
+        cap_raw = read_text(bat / "capacity").strip()
+        if not cap_raw:
+            continue
+        try:
+            capacity = int(cap_raw)
+        except ValueError:
+            continue
+        status = read_text(bat / "status").strip() or "Unknown"
+        power_w = None
+        pw_raw = read_text(bat / "power_now").strip()
+        if pw_raw:
+            try:
+                power_w = round(abs(int(pw_raw)) / 1_000_000.0, 1)
+            except ValueError:
+                pass
+        return {"name": bat.name, "capacity_pct": capacity, "status": status, "power_w": power_w}
+    return None
+
+
 class SystemCollector:
-    def __init__(self, timezone: str = "America/New_York", proc_root: str | Path = "/proc") -> None:
+    def __init__(
+        self,
+        timezone: str = "America/New_York",
+        proc_root: str | Path = "/proc",
+        sys_root: str | Path = "/sys",
+    ) -> None:
         self.proc_root = Path(proc_root)
+        self.sys_root = Path(sys_root)
         self.timezone_name = timezone
         try:
             self._tz = ZoneInfo(timezone)
@@ -101,4 +132,5 @@ class SystemCollector:
             "local_time": local_dt.strftime("%H:%M:%S"),
             "local_date": local_dt.strftime("%a %b %d, %Y"),
             "timezone": local_dt.tzname() or self.timezone_name,
+            "battery": read_battery(self.sys_root),
         }

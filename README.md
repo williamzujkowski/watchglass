@@ -11,7 +11,9 @@ An editorial, always-on Linux desktop system telemetry instrument — built as a
 - **Generic Linux core + optional plugins:**
   - Core: uptime, OS/kernel, load avg, CPU total & per-core utilization + temp + 60 s sparkline, RAM/swap + top 5 processes, real mounted storage + disk I/O MB/s & IOPS, active network interfaces/IPs + RX/TX Mbps & session totals, failed systemd units.
   - Optional: Prometheus node-exporter textfiles (`merlin_host.prom`, `nvme.prom`, `nvidia_driver.prom`, `apt.prom`, backup `.prom` files), throttled `nvidia-smi` fallback (only when textfile GPU data is absent/stale), CI runner status JSON, and Sunshine availability probe.
-- **Always-on ergonomics:** High distance legibility at `1920x1080` (6–10 ft), gentle optional burn-in pixel shift (`±3 px` drift), explicit stale/disconnected state banners, and semantic amber/vermilion alert strip for failed units or driver mismatch.
+- **10+ ft Distance-First UI (`D` toggle):** Default `distance` mode uses `72px` hero CPU/GPU numerals, `76px` live inference `tok/s` surge, `40px` thermal/wattage readouts with semantic thermal bands, `22px` Top 5 Processes with inline load bars, and `2px` crisp stepped-charcoal borders.
+- **Portable dynamic auto-discovery:** Zero host hardcoding — auto-detects hostname/OS/kernel/CPU/RAPL-or-hwmon power, multi-vendor GPU (live NVIDIA `nvidia-smi` + AMD DRM `amdgpu` sysfs + graceful no-GPU layout), laptop battery, loopback Ollama `/api/ps` + optional gateway `telemetry.json` for live `tok/s`, and renders only services present on the host.
+- **Verified NVMe baseline filtering:** Optional per-device `nvme_media_errors_baseline` suppresses known-healthy historical monotonic counters while alerting on any new media error (`count > baseline`), `critical_warning > 0`, low spare, high wear, or high temp.
 
 ## Quick start
 
@@ -34,6 +36,7 @@ python3 -m watchglass daemon --fixture path/to/fixture.json --port 8799
 | Key | Action |
 |---|---|
 | `T` | Cycle theme (`obsidian` → `terafox` → `paper`) |
+| `D` | Toggle `distance` (10+ ft default) / `compact` density |
 | `P` | Pause / resume live SSE stream |
 | `R` | Refresh snapshot immediately |
 | `F11` | Toggle fullscreen (native viewer) |
