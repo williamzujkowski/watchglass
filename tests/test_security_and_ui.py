@@ -181,6 +181,22 @@ class TestSecurityAndUI(unittest.TestCase):
         self.assertIn('os.environ.setdefault("GSK_RENDERER", "cairo")', viewer)
         self.assertIn('os.environ.setdefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1")', viewer)
 
+    def test_impeccable_craft_invariants(self):
+        css = (WEB_DIR / "style.css").read_text(encoding="utf-8")
+        html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
+        self.assertIn(":focus-visible", css)
+        self.assertNotIn("border-left-width: 6px", css)
+        self.assertIn("@media (max-width: 1600px)", css)
+        self.assertIn("@media (max-width: 1360px)", css)
+        m_lh = re.search(r"line-height:\s*([0-9.]+);", css)
+        self.assertIsNotNone(m_lh)
+        self.assertGreaterEqual(float(m_lh.group(1)), 1.3)
+        m_core = re.search(r"\.core-lbl\s*\{[^}]*font-size:\s*([0-9]+)px;", css, re.S)
+        self.assertIsNotNone(m_core)
+        self.assertGreaterEqual(int(m_core.group(1)), 11)
+        self.assertIn('role="progressbar"', html)
+        self.assertNotIn("—", html)
+
 
 if __name__ == "__main__":
     unittest.main()

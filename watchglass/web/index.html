@@ -12,31 +12,31 @@
     <header class="masthead">
       <div class="masthead-left">
         <div class="title-row">
-          <h1 id="hostname" class="hostname">—</h1>
+          <h1 id="hostname" class="hostname">–</h1>
           <span id="status-pill" class="pill pill-ok">LIVE</span>
-          <span id="battery-pill" class="pill pill-muted hidden">—</span>
+          <span id="battery-pill" class="pill pill-muted hidden">–</span>
         </div>
         <div id="host-sub" class="host-sub">Loading telemetry…</div>
       </div>
       <div class="masthead-right">
         <div class="mast-kv">
           <span class="mast-label">UPTIME</span>
-          <span id="uptime" class="mast-val tabular">—</span>
-          <span id="loadavg" class="mast-subval tabular">load —</span>
+          <span id="uptime" class="mast-val tabular">–</span>
+          <span id="loadavg" class="mast-subval tabular">load –</span>
         </div>
         <div class="mast-kv">
           <span class="mast-label">IP ADDRESS</span>
-          <span id="primary-ip" class="mast-val tabular">—</span>
-          <span id="primary-nic" class="mast-subval tabular">—</span>
+          <span id="primary-ip" class="mast-val tabular">–</span>
+          <span id="primary-nic" class="mast-subval tabular">–</span>
         </div>
         <div class="mast-kv mast-clock">
-          <span id="local-date" class="mast-label">—</span>
-          <span id="local-time" class="mast-clock-val tabular">—</span>
-          <span id="timezone" class="mast-subval">—</span>
+          <span id="local-date" class="mast-label">–</span>
+          <span id="local-time" class="mast-clock-val tabular">–</span>
+          <span id="timezone" class="mast-subval">–</span>
         </div>
         <div class="mast-btns">
-          <button id="density-btn" class="btn-ctrl" type="button" title="Toggle 10ft / Compact (D)">10FT</button>
-          <button id="theme-btn" class="btn-ctrl" type="button" title="Cycle theme (T)">REMARQUE DARK</button>
+          <button id="density-btn" class="btn-ctrl" type="button" title="Toggle 10ft / Compact (D)" aria-label="Toggle 10ft or compact display density" aria-pressed="true">10FT</button>
+          <button id="theme-btn" class="btn-ctrl" type="button" title="Cycle theme (T)" aria-label="Cycle color theme">REMARQUE DARK</button>
         </div>
       </div>
     </header>
@@ -53,25 +53,25 @@
         <article class="card">
           <div class="card-head">
             <span class="kicker">CPU &amp; Compute</span>
-            <span id="cpu-meta" class="card-meta tabular">—</span>
+            <span id="cpu-meta" class="card-meta tabular">–</span>
           </div>
           <div class="kpi-strip">
             <div class="hero-block">
-              <span id="cpu-total" class="hero-num tabular">—</span>
+              <span id="cpu-total" class="hero-num tabular">–</span>
               <span class="hero-unit">%</span>
             </div>
             <div class="side-kpis">
               <div class="side-kpi">
                 <span class="side-k">TEMP</span>
-                <span id="cpu-temp" class="side-v tabular">—</span>
+                <span id="cpu-temp" class="side-v tabular">–</span>
               </div>
               <div id="cpu-power-box" class="side-kpi hidden">
                 <span class="side-k">CPU PWR</span>
-                <span id="cpu-power" class="side-v tabular">—</span>
+                <span id="cpu-power" class="side-v tabular">–</span>
               </div>
               <div id="sys-power-box" class="side-kpi hidden">
                 <span class="side-k">COMPUTE</span>
-                <span id="sys-power" class="side-v tabular">—</span>
+                <span id="sys-power" class="side-v tabular">–</span>
               </div>
             </div>
           </div>
@@ -82,17 +82,17 @@
           <div class="mem-block">
             <div class="mem-head">
               <span class="kicker-inline">MEMORY</span>
-              <span id="mem-headline" class="mem-val tabular">—</span>
-              <span id="mem-pct" class="mem-pct tabular">—</span>
-              <span id="swap-val" class="mem-swap tabular">SWAP —</span>
+              <span id="mem-headline" class="mem-val tabular">–</span>
+              <span id="mem-pct" class="mem-pct tabular">–</span>
+              <span id="swap-val" class="mem-swap tabular">SWAP –</span>
             </div>
-            <div class="bar-track bar-lg">
+            <div id="mem-track" class="bar-track bar-lg" role="progressbar" aria-label="Memory utilization" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
               <div id="mem-bar-active" class="bar-fill bar-accent"></div>
               <div id="mem-bar-cached" class="bar-fill bar-muted"></div>
             </div>
             <div class="bar-caption tabular">
-              <span id="mem-cap-left">—</span>
-              <span id="mem-cap-right">—</span>
+              <span id="mem-cap-left">–</span>
+              <span id="mem-cap-right">–</span>
             </div>
           </div>
         </article>
@@ -103,46 +103,46 @@
             <div class="card-head">
               <span id="gpu-title" class="kicker">GPU</span>
               <div class="head-pills">
-                <span id="gpu-pstate" class="mini-tag hidden">—</span>
-                <span id="gpu-driver-pill" class="pill pill-muted hidden">—</span>
+                <span id="gpu-pstate" class="mini-tag hidden">–</span>
+                <span id="gpu-driver-pill" class="pill pill-muted hidden">–</span>
               </div>
             </div>
             <div class="kpi-strip">
               <div class="hero-block">
-                <span id="gpu-util" class="hero-num tabular">—</span>
+                <span id="gpu-util" class="hero-num tabular">–</span>
                 <span class="hero-unit">%</span>
               </div>
               <div class="side-kpis">
                 <div class="side-kpi">
                   <span class="side-k">TEMP</span>
-                  <span id="gpu-temp" class="side-v tabular">—</span>
+                  <span id="gpu-temp" class="side-v tabular">–</span>
                 </div>
                 <div class="side-kpi">
                   <span class="side-k">POWER</span>
-                  <span id="gpu-power" class="side-v tabular">—</span>
+                  <span id="gpu-power" class="side-v tabular">–</span>
                 </div>
                 <div id="gpu-fan-box" class="side-kpi hidden">
                   <span class="side-k">FAN</span>
-                  <span id="gpu-fan" class="side-v tabular">—</span>
+                  <span id="gpu-fan" class="side-v tabular">–</span>
                 </div>
               </div>
             </div>
             <div class="bar-block">
               <div class="bar-caption tabular">
                 <span id="gpu-tdp-left">Power headroom</span>
-                <span id="gpu-clocks">—</span>
+                <span id="gpu-clocks">–</span>
               </div>
-              <div class="bar-track bar-md">
+              <div id="gpu-power-track" class="bar-track bar-md" role="progressbar" aria-label="GPU power draw vs TDP" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <div id="gpu-power-bar" class="bar-fill bar-accent-2"></div>
                 <div id="gpu-tdp-tick" class="tdp-tick"></div>
               </div>
             </div>
             <div class="bar-block">
               <div class="bar-caption tabular">
-                <span id="gpu-vram-text">VRAM —</span>
-                <span id="gpu-mem-util">—</span>
+                <span id="gpu-vram-text">VRAM –</span>
+                <span id="gpu-mem-util">–</span>
               </div>
-              <div class="bar-track bar-md">
+              <div id="gpu-vram-track" class="bar-track bar-md" role="progressbar" aria-label="GPU VRAM utilization" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                 <div id="gpu-vram-bar" class="bar-fill bar-vram"></div>
               </div>
             </div>
@@ -155,14 +155,14 @@
             </div>
             <div class="inf-body">
               <div class="inf-left">
-                <div id="inf-model" class="inf-model">—</div>
-                <div id="inf-meta" class="inf-meta tabular">—</div>
-                <div id="inf-sub" class="inf-sub tabular">—</div>
+                <div id="inf-model" class="inf-model">–</div>
+                <div id="inf-meta" class="inf-meta tabular">–</div>
+                <div id="inf-sub" class="inf-sub tabular">–</div>
               </div>
               <div class="inf-tok-block">
                 <span id="inf-tok-label" class="side-k">LAST TOK/S</span>
                 <div class="inf-tok-row">
-                  <span id="inf-tok-val" class="inf-tok-val tabular">—</span>
+                  <span id="inf-tok-val" class="inf-tok-val tabular">–</span>
                   <span class="inf-tok-unit">tok/s</span>
                 </div>
               </div>
@@ -189,40 +189,40 @@
         <article class="card">
           <div class="card-head">
             <span class="kicker">Network &amp; Disk I/O</span>
-            <span id="net-meta" class="card-meta tabular">—</span>
+            <span id="net-meta" class="card-meta tabular">–</span>
           </div>
           <div class="io-grid">
             <div class="io-block">
               <div class="io-kpis tabular">
                 <div class="io-kv">
                   <span class="side-k-plain">RX Mb/s</span>
-                  <span id="net-rx" class="io-val c-accent">—</span>
+                  <span id="net-rx" class="io-val c-accent">–</span>
                 </div>
                 <div class="io-kv">
                   <span class="side-k-plain">TX Mb/s</span>
-                  <span id="net-tx" class="io-val c-accent-2">—</span>
+                  <span id="net-tx" class="io-val c-accent-2">–</span>
                 </div>
               </div>
               <div class="chart-wrap chart-io">
                 <svg id="net-chart" viewBox="0 0 400 58" preserveAspectRatio="none" aria-label="Network throughput"></svg>
               </div>
-              <div id="net-totals" class="bar-caption tabular">—</div>
+              <div id="net-totals" class="bar-caption tabular">–</div>
             </div>
             <div class="io-block">
               <div class="io-kpis tabular">
                 <div class="io-kv">
                   <span class="side-k-plain">READ MB/s</span>
-                  <span id="disk-read" class="io-val c-accent">—</span>
+                  <span id="disk-read" class="io-val c-accent">–</span>
                 </div>
                 <div class="io-kv">
                   <span class="side-k-plain">WRITE MB/s</span>
-                  <span id="disk-write" class="io-val c-accent-2">—</span>
+                  <span id="disk-write" class="io-val c-accent-2">–</span>
                 </div>
               </div>
               <div class="chart-wrap chart-io">
                 <svg id="disk-chart" viewBox="0 0 400 58" preserveAspectRatio="none" aria-label="Disk throughput"></svg>
               </div>
-              <div id="disk-iops" class="bar-caption tabular">—</div>
+              <div id="disk-iops" class="bar-caption tabular">–</div>
             </div>
           </div>
         </article>
@@ -231,15 +231,15 @@
         <article class="card">
           <div class="card-head">
             <span class="kicker">Storage &amp; NVMe</span>
-            <span id="storage-meta" class="card-meta tabular">—</span>
+            <span id="storage-meta" class="card-meta tabular">–</span>
           </div>
           <div id="mount-list" class="mount-list"></div>
           <div id="smart-strip" class="smart-strip hidden">
-            <div class="smart-kv"><span class="smart-k">TEMP</span><span id="nvme-temp" class="smart-v tabular">—</span></div>
-            <div class="smart-kv"><span class="smart-k">SPARE</span><span id="nvme-spare" class="smart-v tabular">—</span></div>
-            <div class="smart-kv"><span class="smart-k">WEAR</span><span id="nvme-wear" class="smart-v tabular">—</span></div>
-            <div class="smart-kv"><span class="smart-k">TBW</span><span id="nvme-tb" class="smart-v tabular">—</span></div>
-            <div class="smart-kv"><span class="smart-k">ERRORS</span><span id="nvme-err" class="smart-v tabular">—</span></div>
+            <div class="smart-kv"><span class="smart-k">TEMP</span><span id="nvme-temp" class="smart-v tabular">–</span></div>
+            <div class="smart-kv"><span class="smart-k">SPARE</span><span id="nvme-spare" class="smart-v tabular">–</span></div>
+            <div class="smart-kv"><span class="smart-k">WEAR</span><span id="nvme-wear" class="smart-v tabular">–</span></div>
+            <div class="smart-kv"><span class="smart-k">TBW</span><span id="nvme-tb" class="smart-v tabular">–</span></div>
+            <div class="smart-kv"><span class="smart-k">ERRORS</span><span id="nvme-err" class="smart-v tabular">–</span></div>
           </div>
         </article>
 
@@ -257,7 +257,7 @@
     </main>
 
     <footer class="footer">
-      <span id="footer-left">watchglass v0.4.0 · loopback telemetry</span>
+      <span id="footer-left">watchglass v0.5.0 · loopback telemetry</span>
       <span>T theme · D 10ft/compact · P pause · R refresh · F11 fullscreen</span>
     </footer>
   </div>

@@ -1,4 +1,4 @@
-/* watchglass v0.4.0 — 10+ ft Distance-First Dark-Cockpit Broadsheet */
+/* watchglass v0.5.0 — 10+ ft Distance-First Operational Telemetry Instrument */
 
 * {
   box-sizing: border-box;
@@ -14,7 +14,7 @@ html, body {
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 16px;
-  line-height: 1.28;
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -77,7 +77,7 @@ html, body {
 
 .masthead-right {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 26px;
 }
 
@@ -140,6 +140,13 @@ html, body {
   border-color: var(--rule-strong);
 }
 
+.btn-ctrl:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
 /* ── Pills ────────────────────────────────────────────────────────── */
 
 .pill {
@@ -189,9 +196,8 @@ html, body {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 8px 14px;
+  padding: 8px 18px;
   border: var(--border-w) solid var(--crit);
-  border-left-width: 6px;
   border-radius: var(--radius);
   background: var(--crit-bg);
   font-size: 15px;
@@ -208,6 +214,10 @@ html, body {
   font-weight: 700;
   letter-spacing: 0.1em;
   color: var(--crit);
+  padding: 2px 7px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  flex-shrink: 0;
 }
 
 .alert-bar.warn-only .alert-tag {
@@ -235,7 +245,7 @@ html, body {
 }
 
 .band-primary {
-  flex: 1.42;
+  flex: 1.30;
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) minmax(0, 1.0fr);
@@ -247,7 +257,7 @@ html, body {
 }
 
 .band-secondary {
-  flex: 1.02;
+  flex: 1.14;
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.0fr) minmax(0, 1.05fr);
@@ -266,6 +276,7 @@ html, body {
   gap: 10px;
   min-height: 0;
   min-width: 0;
+  overflow: hidden;
 }
 
 .accel-card {
@@ -281,6 +292,7 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  overflow: hidden;
 }
 
 .inference-panel {
@@ -342,6 +354,7 @@ html, body {
   justify-content: space-between;
   gap: 14px;
   flex-shrink: 0;
+  min-width: 0;
 }
 
 .hero-block {
@@ -369,6 +382,8 @@ html, body {
   display: flex;
   align-items: flex-end;
   gap: 18px;
+  min-width: 0;
+  flex-shrink: 1;
 }
 
 .side-kpi {
@@ -400,7 +415,7 @@ html, body {
   line-height: 0.95;
 }
 
-.temp-cool { color: var(--cool); }
+.temp-cool { color: var(--ink); }
 .temp-warm { color: var(--warm); }
 .temp-hot { color: var(--warn); }
 .temp-crit { color: var(--crit); }
@@ -416,11 +431,11 @@ html, body {
 .chart-wrap {
   width: 100%;
   flex: 1;
-  min-height: 60px;
-  background: var(--surface-sunken);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  padding: 4px 6px;
+  min-height: 54px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 2px 0;
 }
 
 .chart-wrap svg {
@@ -521,9 +536,14 @@ html, body {
 .bar-caption {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
   font-family: var(--font-mono);
   font-size: 14px;
   color: var(--ink-muted);
+}
+
+.bar-caption > span {
+  white-space: nowrap;
 }
 
 /* ── AI Inference Panel ───────────────────────────────────────────── */
@@ -557,7 +577,7 @@ html, body {
 .inf-meta {
   font-family: var(--font-mono);
   font-size: 16px;
-  color: var(--vram);
+  color: var(--ink-muted);
   font-weight: 600;
 }
 
@@ -608,31 +628,39 @@ html, body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
+  gap: 2px;
   min-height: 0;
+  overflow: hidden;
 }
 
 .proc-row {
   position: relative;
   flex: 1;
-  min-height: 46px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 14px;
-  background: var(--surface-sunken);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
+  padding: 2px 0 7px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
   overflow: hidden;
+}
+
+.proc-row:last-child {
+  border-bottom: none;
 }
 
 .proc-bar {
   position: absolute;
   left: 0;
-  top: 0;
   bottom: 0;
-  background: var(--bar-load);
+  height: 4px;
+  background: var(--accent);
+  opacity: 0.72;
+  border-radius: 2px;
   transition: width 320ms ease;
   pointer-events: none;
 }
@@ -716,6 +744,7 @@ html, body {
   justify-content: space-between;
   gap: 10px;
   min-height: 0;
+  overflow: hidden;
 }
 
 .mount-item {
@@ -755,7 +784,7 @@ html, body {
 }
 
 .smart-k {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--ink-subtle);
@@ -783,7 +812,7 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 4px 0;
+  padding: 3px 0;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -794,6 +823,8 @@ html, body {
 .svc-left {
   display: flex;
   flex-direction: column;
+  gap: 1px;
+  line-height: 1.15;
   min-width: 0;
 }
 
@@ -895,7 +926,7 @@ html, body {
 
 .core-lbl {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--ink-subtle);
   text-align: center;
 }
@@ -918,4 +949,110 @@ html, body {
   color: var(--ink-subtle);
   padding-top: 6px;
   border-top: 1px solid var(--rule);
+}
+
+/* ── Responsive Hardening (1440x900 & 1280x800) ───────────────────── */
+
+@media (max-width: 1600px), (max-height: 940px) {
+  .shell { padding: 12px 18px 8px; gap: 10px; }
+  .masthead { padding-bottom: 8px; gap: 14px; }
+  .hostname { font-size: 32px; }
+  .mast-val { font-size: 20px; }
+  .mast-clock-val { font-size: 27px; }
+  .alert-bar { padding: 6px 14px; }
+  .main-stack { gap: 10px; }
+  .band-primary, .band-secondary { gap: 12px; }
+  .card { padding: 10px 14px 8px; gap: 7px; }
+  .sub-panel { padding: 10px 14px 8px; gap: 6px; }
+  .hero-num { font-size: 52px; }
+  .hero-unit { font-size: 18px; }
+  .side-v { font-size: 28px; }
+  .side-kpis { gap: 12px; }
+  .mem-val { font-size: 20px; }
+  .mem-pct { font-size: 18px; }
+  .inf-model { font-size: 21px; }
+  .inf-tok-val { font-size: 40px; }
+  .inference-live .inf-tok-val { font-size: 54px; }
+  .proc-row { min-height: 36px; padding: 2px 0 6px; }
+  .proc-name { font-size: 18px; }
+  .proc-cpu { font-size: 19px; min-width: 68px; }
+  .proc-rss { font-size: 15px; min-width: 72px; }
+  .io-val { font-size: 24px; }
+  .io-block .bar-caption { font-size: 12px; }
+  .mount-head { font-size: 16px; }
+  .mount-free { font-size: 14px; }
+  .smart-v { font-size: 15px; }
+  .chart-wrap { min-height: 38px; }
+  .chart-sm { flex: 0 0 36px; min-height: 36px; }
+  .bar-lg { height: 16px; }
+  .bar-md { height: 12px; }
+  .bar-sm { height: 10px; }
+  .svc-list { justify-content: space-between; }
+  .svc-row { padding: 4px 0; }
+  .svc-left { flex-direction: row; align-items: baseline; gap: 8px; }
+  .svc-name { font-size: 15px; white-space: nowrap; }
+  .svc-detail { font-size: 12px; }
+}
+
+@media (max-width: 1360px), (max-height: 830px) {
+  .shell { padding: 8px 14px 6px; gap: 6px; }
+  .masthead { padding-bottom: 6px; gap: 12px; }
+  .hostname { font-size: 26px; }
+  .host-sub { font-size: 12px; margin-top: 2px; max-width: 520px; }
+  .masthead-right { gap: 16px; }
+  .mast-val { font-size: 18px; }
+  .mast-clock-val { font-size: 24px; }
+  .alert-bar { padding: 5px 12px; font-size: 13px; }
+  .main-stack { gap: 8px; }
+  .band-primary, .band-secondary { gap: 10px; }
+  .card { padding: 8px 12px 6px; gap: 5px; }
+  .sub-panel { padding: 7px 12px 6px; gap: 4px; }
+  .kicker { font-size: 13px; }
+  .card-meta { font-size: 12px; }
+  .hero-num { font-size: 40px; }
+  .hero-unit { font-size: 16px; }
+  .side-v { font-size: 22px; }
+  .side-kpis { gap: 10px; }
+  .mem-block { gap: 3px; padding-top: 4px; }
+  .mem-val { font-size: 17px; }
+  .mem-pct { font-size: 15px; }
+  .mem-swap { font-size: 13px; }
+  .bar-caption { font-size: 12px; }
+  .io-block .bar-caption { font-size: 12px; gap: 6px; }
+  .bar-lg { height: 12px; }
+  .bar-md { height: 10px; }
+  .bar-sm { height: 8px; }
+  .inf-model { font-size: 16px; }
+  .inf-meta { font-size: 13px; }
+  .inf-sub { font-size: 12px; }
+  .inf-tok-val { font-size: 30px; }
+  .inference-live .inf-tok-val { font-size: 38px; }
+  .inf-tok-unit { font-size: 13px; }
+  .chart-wrap { min-height: 26px; }
+  .chart-sm { flex: 0 0 26px; min-height: 26px; }
+  .chart-io { min-height: 34px; }
+  .proc-row { min-height: 28px; padding: 2px 0 5px; }
+  .proc-name { font-size: 15px; }
+  .proc-cpu { font-size: 16px; min-width: 60px; }
+  .proc-rss { font-size: 13px; min-width: 68px; }
+  .io-grid { gap: 10px; }
+  .io-val { font-size: 19px; }
+  .mount-list { gap: 4px; }
+  .mount-item { gap: 3px; }
+  .mount-head { font-size: 14px; }
+  .mount-free { font-size: 12px; }
+  .smart-strip { padding-top: 5px; gap: 6px; }
+  .smart-k { font-size: 11px; }
+  .smart-v { font-size: 13px; }
+  .svc-row { padding: 3px 0; }
+  .svc-name { font-size: 13px; }
+  .svc-detail { font-size: 12px; }
+  .pill { font-size: 11px; padding: 2px 7px; }
+  .slot-chip { font-size: 11px; padding: 2px 5px; }
+  .failed-list, .healthy-note { padding: 4px 8px; font-size: 12px; }
+  [data-density="compact"] .core-track { height: 14px; }
+  [data-density="compact"] .core-grid { gap: 2px; }
+  [data-density="compact"] .hero-num { font-size: 34px; }
+  [data-density="compact"] .side-v { font-size: 19px; }
+  [data-density="compact"] .chart-wrap { min-height: 22px; }
 }

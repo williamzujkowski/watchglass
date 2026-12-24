@@ -1,4 +1,4 @@
-/* watchglass v0.4.0 — zero-CDN, strict-CSP (DOM APIs only), distance-first dynamic UI */
+/* watchglass v0.5.0 — zero-CDN, strict-CSP (DOM APIs only), distance-first dynamic UI */
 (function () {
   "use strict";
 
@@ -54,7 +54,7 @@
   }
 
   function fmtBytes(bytes, decimals) {
-    if (bytes === null || bytes === undefined || !isFinite(bytes)) return "—";
+    if (bytes === null || bytes === undefined || !isFinite(bytes)) return "–";
     const d = decimals === undefined ? 1 : decimals;
     const units = ["B", "KiB", "MiB", "GiB", "TiB"];
     let v = Math.max(0, bytes);
@@ -85,7 +85,7 @@
     if (!node) return;
     node.classList.remove("temp-cool", "temp-warm", "temp-hot", "temp-crit");
     if (c === null || c === undefined || !isFinite(c)) {
-      node.textContent = "—";
+      node.textContent = "–";
       return;
     }
     node.textContent = `${Math.round(c)}°C`;
@@ -113,7 +113,11 @@
     const chosen = DENSITIES.includes(density) ? density : "distance";
     state.density = chosen;
     document.documentElement.setAttribute("data-density", chosen);
-    setText("density-btn", chosen === "distance" ? "10FT" : "COMPACT");
+    const btn = el("density-btn");
+    if (btn) {
+      btn.textContent = chosen === "distance" ? "10FT" : "COMPACT";
+      btn.setAttribute("aria-pressed", chosen === "distance" ? "true" : "false");
+    }
     if (persist) {
       try { window.localStorage.setItem("watchglass-density", chosen); } catch (_) { /* ignore */ }
     }
@@ -135,18 +139,20 @@
 
   function renderSparkline(svgId, seriesList, maxHint, heightVal) {
     const svg = el(svgId);
-    if (!svg) return;
+    if (!svg) return maxHint || 1;
     const W = 400;
     const H = heightVal || 76;
     const pad = 4;
     clearNode(svg);
 
-    [0.5, 1.0].forEach((frac) => {
+    [0.0, 0.5, 1.0].forEach((frac) => {
       const y = pad + (H - pad * 2) * (1 - frac);
-      svg.appendChild(svgEl("line", {
+      const attrs = {
         x1: 0, x2: W, y1: y.toFixed(1), y2: y.toFixed(1),
-        stroke: "var(--rule)", "stroke-width": 1, "stroke-dasharray": "3 4",
-      }));
+        stroke: "var(--rule)", "stroke-width": 1,
+      };
+      if (frac > 0) attrs["stroke-dasharray"] = "3 4";
+      svg.appendChild(svgEl("line", attrs));
     });
 
     let maxVal = maxHint || 1;
@@ -167,7 +173,7 @@
       });
       if (s.fill) {
         const areaPts = [`0,${H - pad}`, ...pts, `${W},${H - pad}`].join(" ");
-        svg.appendChild(svgEl("polygon", { points: areaPts, fill: s.color, opacity: 0.16 }));
+        svg.appendChild(svgEl("polygon", { points: areaPts, fill: s.color, opacity: 0.14 }));
       }
       const attrs = {
         points: pts.join(" "),
@@ -180,6 +186,7 @@
       if (s.dashed) attrs["stroke-dasharray"] = "6 4";
       svg.appendChild(svgEl("polyline", attrs));
     });
+    return maxVal;
   }
 
   function renderAlerts(alerts, connBanner) {
@@ -237,11 +244,11 @@
     setText("hostname", host.hostname || "localhost");
     const subParts = [host.os, host.kernel ? `kernel ${host.kernel}` : "", host.cpu_model].filter(Boolean);
     setText("host-sub", subParts.join(" · ") || "Linux host");
-    setText("uptime", host.uptime_display || "—");
-    const load = Array.isArray(host.load) ? host.load.map((x) => Number(x).toFixed(2)).join(" / ") : "—";
+    setText("uptime", host.uptime_display || "–");
+    const load = Array.isArray(host.load) ? host.load.map((x) => Number(x).toFixed(2)).join(" / ") : "–";
     setText("loadavg", `load ${load}`);
-    setText("local-time", host.local_time || "—");
-    setText("local-date", (host.local_date || "—").toUpperCase());
+    setText("local-time", host.local_time || "–");
+    setText("local-date", (host.local_date || "–").toUpperCase());
     setText("timezone", host.timezone || "");
 
     const bat = host.battery;
@@ -262,16 +269,16 @@
       nicParts.push(primaryObj.name, (primaryObj.state || "").toUpperCase());
       if (primaryObj.speed_mbps) nicParts.push(`${primaryObj.speed_mbps} Mb/s`);
     }
-    setText("primary-nic", nicParts.join(" · ") || "—");
+    setText("primary-nic", nicParts.join(" · ") || "–");
 
     // Compute, Thermals & Power
     const cpu = snap.cpu || {};
     const pwr = snap.power_summary || {};
-    setText("cpu-total", cpu.total_pct !== undefined && cpu.total_pct !== null ? Number(cpu.total_pct).toFixed(0) : "—");
+    setText("cpu-total", cpu.total_pct !== undefined && cpu.total_pct !== null ? Number(cpu.total_pct).toFixed(0) : "–");
     const cpuMetaParts = [];
     if (cpu.core_count) cpuMetaParts.push(`${cpu.core_count}T`);
     if (cpu.freq_ghz !== null && cpu.freq_ghz !== undefined) cpuMetaParts.push(`${Number(cpu.freq_ghz).toFixed(2)} GHz`);
-    setText("cpu-meta", cpuMetaParts.join(" · ") || "—");
+    setText("cpu-meta", cpuMetaParts.join(" · ") || "–");
     setTemp("cpu-temp", cpu.temp_c);
 
     if (pwr.cpu_w !== null && pwr.cpu_w !== undefined) {
@@ -307,13 +314,15 @@
     const mem = snap.memory || {};
     const memUsedGiB = mem.used_bytes ? mem.used_bytes / 1073741824 : 0;
     const memTotGiB = mem.total_bytes ? mem.total_bytes / 1073741824 : 0;
-    setText("mem-headline", mem.total_bytes ? `${memUsedGiB.toFixed(1)} / ${memTotGiB.toFixed(0)} GiB` : "—");
-    setText("mem-pct", mem.used_pct !== null && mem.used_pct !== undefined ? `${Math.round(mem.used_pct)}%` : "—");
+    setText("mem-headline", mem.total_bytes ? `${memUsedGiB.toFixed(1)} / ${memTotGiB.toFixed(0)} GiB` : "–");
+    setText("mem-pct", mem.used_pct !== null && mem.used_pct !== undefined ? `${Math.round(mem.used_pct)}%` : "–");
     setText("swap-val", mem.swap_total_bytes ? `SWAP ${fmtBytes(mem.swap_used_bytes, 1)}` : "NO SWAP");
     el("mem-bar-active").style.width = `${Math.min(100, mem.used_pct || 0)}%`;
     el("mem-bar-cached").style.width = `${Math.min(100 - (mem.used_pct || 0), mem.cached_pct || 0)}%`;
-    setText("mem-cap-left", mem.total_bytes ? `cached ${fmtBytes(mem.cached_bytes)}` : "—");
-    setText("mem-cap-right", mem.total_bytes ? `avail ${fmtBytes(mem.available_bytes)}` : "—");
+    const memTrack = el("mem-track");
+    if (memTrack) memTrack.setAttribute("aria-valuenow", String(Math.round(Math.min(100, mem.used_pct || 0))));
+    setText("mem-cap-left", mem.total_bytes ? `cached ${fmtBytes(mem.cached_bytes)}` : "–");
+    setText("mem-cap-right", mem.total_bytes ? `avail ${fmtBytes(mem.available_bytes)}` : "–");
 
     // Accelerator & AI Stage (adaptive!)
     const gpu = snap.gpu;
@@ -347,9 +356,9 @@
           el("gpu-driver-pill").classList.add("hidden");
         }
 
-        setText("gpu-util", gpu.utilization_pct !== null && gpu.utilization_pct !== undefined ? Math.round(gpu.utilization_pct) : "—");
+        setText("gpu-util", gpu.utilization_pct !== null && gpu.utilization_pct !== undefined ? Math.round(gpu.utilization_pct) : "–");
         setTemp("gpu-temp", gpu.temp_c);
-        setText("gpu-power", gpu.power_w !== null && gpu.power_w !== undefined ? `${Math.round(gpu.power_w)}W` : "—");
+        setText("gpu-power", gpu.power_w !== null && gpu.power_w !== undefined ? `${Math.round(gpu.power_w)}W` : "–");
         if (gpu.fan_pct !== null && gpu.fan_pct !== undefined) {
           el("gpu-fan-box").classList.remove("hidden");
           setText("gpu-fan", `${Math.round(gpu.fan_pct)}%`);
@@ -365,6 +374,8 @@
           const pBar = el("gpu-power-bar");
           pBar.style.width = `${pPct}%`;
           pBar.className = "bar-fill " + (pPct >= 90 ? "bar-crit" : pPct >= 75 ? "bar-warn" : "bar-accent-2");
+          const pTrack = el("gpu-power-track");
+          if (pTrack) pTrack.setAttribute("aria-valuenow", String(Math.round(pPct)));
           setText("gpu-tdp-left", `TDP ${Math.round(gpu.power_w || 0)} / ${Math.round(lim)} W`);
           el("gpu-tdp-tick").classList.remove("hidden");
         } else {
@@ -381,6 +392,8 @@
         setText("gpu-vram-text", gpu.memory_total_bytes ? `VRAM ${vUsedG.toFixed(1)} / ${vTotG.toFixed(1)} GiB (${Math.round(gpu.memory_pct || 0)}%)` : "VRAM —");
         setText("gpu-mem-util", gpu.memory_util_pct !== null && gpu.memory_util_pct !== undefined ? `BW ${Math.round(gpu.memory_util_pct)}%` : "");
         el("gpu-vram-bar").style.width = `${Math.min(100, gpu.memory_pct || 0)}%`;
+        const vTrack = el("gpu-vram-track");
+        if (vTrack) vTrack.setAttribute("aria-valuenow", String(Math.round(Math.min(100, gpu.memory_pct || 0))));
       } else {
         gpuSection.classList.add("hidden");
       }
@@ -413,7 +426,7 @@
           if (model.size_vram_bytes) metaParts.push(`${fmtBytes(model.size_vram_bytes, 1)} VRAM`);
           if (model.quantization) metaParts.push(model.quantization);
         }
-        setText("inf-meta", metaParts.join(" · ") || (gw ? `queue ${gw.queue_depth}` : "—"));
+        setText("inf-meta", metaParts.join(" · ") || (gw ? `queue ${gw.queue_depth}` : "–"));
 
         const subInf = [];
         if (gw) {
@@ -427,13 +440,17 @@
 
         const tokVal = live ? inf.active_tok_s : inf.last_tok_s;
         setText("inf-tok-label", live ? "LIVE TOK/S" : "LAST TOK/S");
-        setText("inf-tok-val", tokVal !== null && tokVal !== undefined ? tokVal.toFixed(tokVal >= 100 ? 0 : 1) : "—");
+        setText("inf-tok-val", tokVal !== null && tokVal !== undefined ? tokVal.toFixed(tokVal >= 100 ? 0 : 1) : "–");
 
         const chartWrap = el("inf-chart-wrap");
         const hasHistory = (inf.tok_s_history || []).some((v) => v > 0);
         if (live || hasHistory) {
           chartWrap.classList.remove("hidden");
-          renderSparkline("inf-chart", [{ values: inf.tok_s_history || [], color: "var(--accent-live)", fill: true, strokeWidth: 2.6 }], 20, 44);
+          const infPeak = renderSparkline("inf-chart", [{ values: inf.tok_s_history || [], color: "var(--accent-live)", fill: true, strokeWidth: 2.6 }], 20, 44);
+          if (subInf.length < 3) {
+            subInf.push(`peak ${Math.round(infPeak)} t/s`);
+            setText("inf-sub", subInf.join(" · "));
+          }
         } else {
           chartWrap.classList.add("hidden");
         }
@@ -461,24 +478,34 @@
     });
 
     // Network & Disk I/O
-    setText("net-meta", primaryObj ? `${primaryObj.name} · ${primaryObj.speed_mbps || "?"} Mb/s` : "—");
-    setText("net-rx", net.rx_mbps !== null && net.rx_mbps !== undefined ? `${Number(net.rx_mbps).toFixed(2)}` : "—");
-    setText("net-tx", net.tx_mbps !== null && net.tx_mbps !== undefined ? `${Number(net.tx_mbps).toFixed(2)}` : "—");
-    setText("net-totals", `RX ${fmtBytes(net.total_rx_bytes, 0)} · TX ${fmtBytes(net.total_tx_bytes, 0)}`);
-    renderSparkline("net-chart", [
+    setText("net-meta", primaryObj ? `${primaryObj.name} · ${primaryObj.speed_mbps || "?"} Mb/s` : "–");
+    setText("net-rx", net.rx_mbps !== null && net.rx_mbps !== undefined ? `${Number(net.rx_mbps).toFixed(2)}` : "–");
+    setText("net-tx", net.tx_mbps !== null && net.tx_mbps !== undefined ? `${Number(net.tx_mbps).toFixed(2)}` : "–");
+    const netPeak = renderSparkline("net-chart", [
       { values: net.rx_history || [], color: "var(--accent)", fill: true },
       { values: net.tx_history || [], color: "var(--accent-2)", dashed: true },
     ], 1, 58);
+    const netTotals = el("net-totals");
+    if (netTotals) {
+      clearNode(netTotals);
+      netTotals.appendChild(make("span", "", `RX ${fmtBytes(net.total_rx_bytes, 0)} · TX ${fmtBytes(net.total_tx_bytes, 0)}`));
+      netTotals.appendChild(make("span", "", `max ${netPeak.toFixed(netPeak >= 10 ? 0 : 1)} Mb/s`));
+    }
 
     const disk = snap.disk || {};
     const io = disk.io || {};
-    setText("disk-read", io.read_mb_s !== null && io.read_mb_s !== undefined ? `${Number(io.read_mb_s).toFixed(1)}` : "—");
-    setText("disk-write", io.write_mb_s !== null && io.write_mb_s !== undefined ? `${Number(io.write_mb_s).toFixed(1)}` : "—");
-    setText("disk-iops", `${Math.round(io.read_iops || 0)} R / ${Math.round(io.write_iops || 0)} W IOPS`);
-    renderSparkline("disk-chart", [
+    setText("disk-read", io.read_mb_s !== null && io.read_mb_s !== undefined ? `${Number(io.read_mb_s).toFixed(1)}` : "–");
+    setText("disk-write", io.write_mb_s !== null && io.write_mb_s !== undefined ? `${Number(io.write_mb_s).toFixed(1)}` : "–");
+    const diskPeak = renderSparkline("disk-chart", [
       { values: io.read_history || [], color: "var(--accent)", fill: true },
       { values: io.write_history || [], color: "var(--accent-2)", dashed: true },
     ], 1, 58);
+    const diskIops = el("disk-iops");
+    if (diskIops) {
+      clearNode(diskIops);
+      diskIops.appendChild(make("span", "", `${Math.round(io.read_iops || 0)}R / ${Math.round(io.write_iops || 0)}W IOPS`));
+      diskIops.appendChild(make("span", "", `max ${diskPeak.toFixed(diskPeak >= 10 ? 0 : 1)} MB/s`));
+    }
 
     // Storage & NVMe
     const nvme = disk.nvme;
@@ -503,9 +530,9 @@
     if (nvme) {
       smart.classList.remove("hidden");
       setTemp("nvme-temp", disk.temp_c);
-      setText("nvme-spare", nvme.spare_pct !== null && nvme.spare_pct !== undefined ? `${Math.round(nvme.spare_pct)}%` : "—");
-      setText("nvme-wear", nvme.wear_pct !== null && nvme.wear_pct !== undefined ? `${Math.round(nvme.wear_pct)}%` : "—");
-      setText("nvme-tb", nvme.total_written_tb !== null && nvme.total_written_tb !== undefined ? `${Math.round(nvme.total_written_tb)}T` : "—");
+      setText("nvme-spare", nvme.spare_pct !== null && nvme.spare_pct !== undefined ? `${Math.round(nvme.spare_pct)}%` : "–");
+      setText("nvme-wear", nvme.wear_pct !== null && nvme.wear_pct !== undefined ? `${Math.round(nvme.wear_pct)}%` : "–");
+      setText("nvme-tb", nvme.total_written_tb !== null && nvme.total_written_tb !== undefined ? `${Math.round(nvme.total_written_tb)}T` : "–");
       const errNode = el("nvme-err");
       const errCount = nvme.media_errors || 0;
       const errNew = nvme.media_errors_new !== undefined ? nvme.media_errors_new : errCount;
@@ -533,7 +560,7 @@
     if (svcs.merlin_ai) {
       const ai = svcs.merlin_ai;
       const variant = ai.mode === "ai" && ai.ready ? "ok" : ai.mode === "gaming" ? "warn" : ai.up ? "warn" : "crit";
-      addSvcRow(svcList, "AI Controller", `${ai.up ? "up" : "down"} · gen ${ai.generation || "—"}`, [
+      addSvcRow(svcList, "AI Controller", `${ai.up ? "up" : "down"} · gen ${ai.generation || "–"}`, [
         make("span", `pill pill-${variant}`, (ai.mode || "OFF").toUpperCase()),
       ]);
       shownCount += 1;
@@ -609,7 +636,7 @@
 
     // Footer
     const errSuffix = hasErrs ? ` · errors: ${meta.collector_errors.join(", ")}` : "";
-    setText("footer-left", `watchglass v${meta.version || "0.4.0"} · ${window.location.host} · ${meta.interval_seconds || 1}s SSE${errSuffix}`);
+    setText("footer-left", `watchglass v${meta.version || "0.5.0"} · ${window.location.host} · ${meta.interval_seconds || 1}s SSE${errSuffix}`);
   }
 
   function showConnectionState(label, variant, detail) {

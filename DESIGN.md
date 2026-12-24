@@ -1,6 +1,6 @@
 # watchglass — Design System Contract (`DESIGN.md`)
 
-> OpenDesign-style design contract governing tokens, typography, spacing, layout, contrast, and component states for **watchglass v0.4.0** (`nexus-agents` Vote 5 `vote-1798126960919-8h8v58u` 6–1; theme replacement Vote `vote-1798136840921-ov1we73` 7–0).
+> OpenDesign-style design contract governing tokens, typography, spacing, layout, contrast, and component states for **watchglass v0.5.0** (`nexus-agents` Vote 5 `vote-1798126960919-8h8v58u` 6–1; theme replacement Vote `vote-1798136840921-ov1we73` 7–0; Impeccable polish Vote `vote-1798140768084-yzsjewx` 7–0).
 
 ## 1. Identity & Principles
 
@@ -62,7 +62,14 @@ Padding: `20px 26px 14px`. Outer shell fills `100vh` as a vertical flex/grid sta
      - **Network card:** Primary interface + speed + IPv4/IPv6 + link state; RX/TX Mbps heroes; dual 60-sample SVG sparkline (RX solid `--accent`, TX dashed/distinct `--accent-2`); session totals.
      - **Disk I/O card:** Read/Write MB/s heroes + IOPS; dual 60-sample SVG sparkline.
      - **Storage card:** Real mounted filesystems (`/`, `/boot`, `/boot/efi`, etc.) with crisp utilization bars and free/total GiB; NVMe SMART health footer strip (model, spare `%`, temp, warnings, media errors).
-4. **Footer (`auto`, ~24px):** `watchglass v0.4.0` · endpoint · cadence · keyboard hints (`T theme · D 10ft/compact · P pause · R refresh · F11 fullscreen`).
+4. **Footer (`auto`, ~24px):** `watchglass v0.5.0` · endpoint · cadence · keyboard hints (`T theme · D 10ft/compact · P pause · R refresh · F11 fullscreen`).
+
+## 5. Impeccable Operational Craft Refinements (`v0.5.0`)
+
+- **Flattened hierarchy:** Borderless flat sparklines grounded by a solid `0.0` baseline rule and dashed `0.5` / `1.0` reference rules; hairline-separated Top Processes rows with a bottom `4px` proportional load bar instead of nested boxes or left-stripe side-tabs; uniform `2px` border on `#alert-bar`.
+- **Honest scaling:** Network (`Mb/s`), Disk (`MB/s`), and AI Inference (`tok/s`) sparklines display their exact live Y-axis `peak` value inline so flat idle ticks and saturated spikes are never visually conflated.
+- **Calm operational color:** Normal/cool temperatures (`< 60°C`) render in neutral `--ink` so warm/hot/critical bands pop; inference metadata uses `--ink-muted` while the VRAM bar retains `--vram`.
+- **Responsive & accessible:** Dedicated `@media` breakpoints keep zero text occlusion across `1280x800`, `1440x900`, and `1920x1080` in both `distance` and `compact` densities (`11px` minimum label floor, `1.4` body leading, explicit `2px` `--accent` `:focus-visible` ring, `role="progressbar"` and `aria-valuenow` on live bars, `aria-pressed` on the density toggle).
 
 ## 5. Component & State Rules
 
