@@ -1,12 +1,14 @@
 """Native GTK4 / WebKitGTK 6.0 frameless viewer shell for watchglass.
 
 Automatically falls back to GTK3 / WebKit2GTK 4.1 on older distributions.
-Explicitly sets HardwareAccelerationPolicy.NEVER so WebKit allocates 0 MiB
-GPU VRAM on hosts running AI inference or game streaming (e.g., Merlin).
+Defaults GSK_RENDERER=cairo, WEBKIT_DISABLE_DMABUF_RENDERER=1, and
+HardwareAccelerationPolicy.NEVER so GTK4 and WebKit allocate 0 MiB GPU VRAM
+on hosts running AI inference or game streaming (e.g., Merlin).
 """
 
 from __future__ import annotations
 
+import os
 import signal
 import time
 import urllib.error
@@ -57,6 +59,11 @@ def _run_gtk4_webkit6(
     height: int,
     title: str,
 ) -> int:
+    # Must be set before GTK4/WebKitGTK initializes its renderer so neither opens
+    # a Vulkan/EGL/DMABUF context on discrete GPUs (0 MiB VRAM overhead).
+    os.environ.setdefault("GSK_RENDERER", "cairo")
+    os.environ.setdefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1")
+
     import gi  # type: ignore[import-not-found]
 
     gi.require_version("Gtk", "4.0")

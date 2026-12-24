@@ -43,6 +43,8 @@ class TestSecurityAndUI(unittest.TestCase):
         viewer = VIEWER_PY.read_text(encoding="utf-8")
         self.assertIn("HardwareAccelerationPolicy.NEVER", viewer)
         self.assertIn("set_enable_webgl(False)", viewer)
+        self.assertIn('os.environ.setdefault("GSK_RENDERER", "cairo")', viewer)
+        self.assertIn('os.environ.setdefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1")', viewer)
 
 
 if __name__ == "__main__":

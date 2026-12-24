@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "watchglass"
-version = "0.2.0"
+version = "0.2.1"
 description = "Editorial always-on Linux desktop system telemetry instrument (Python stdlib + GTK4/WebKitGTK 6.0 + OKLCH)"
 readme = "README.md"
 license = "MIT"
