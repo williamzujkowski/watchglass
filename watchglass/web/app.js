@@ -323,8 +323,10 @@
 
     // CPU
     const cpu = snap.cpu || {};
-    setText("cpu-pct", Number(cpu.total_pct || 0).toFixed(1));
-    setText("cpu-meta", cpu.core_count ? `${cpu.core_count} threads` : "procfs");
+    const cpuOk = cpu.available !== false && cpu.total_pct != null;
+    el("cpu-pct").closest(".card").classList.toggle("is-stale", !cpuOk);
+    setText("cpu-pct", cpuOk ? Number(cpu.total_pct).toFixed(1) : "—");
+    setText("cpu-meta", !cpuOk ? "unavailable" : cpu.core_count ? `${cpu.core_count} threads` : "procfs");
     setText("cpu-temp", cpu.temp_c != null ? `${Number(cpu.temp_c).toFixed(0)}°C` : "—");
     setText("cpu-freq", cpu.freq_ghz != null ? `${Number(cpu.freq_ghz).toFixed(2)} GHz` : "—");
     renderChart("cpu-chart", cpu.history || [], [], 100);
@@ -332,22 +334,36 @@
 
     // Memory & Swap
     const mem = snap.memory || {};
-    const usedGiB = (Number(mem.used_bytes || 0) / 1024 ** 3).toFixed(1);
-    const totalGiB = (Number(mem.total_bytes || 0) / 1024 ** 3).toFixed(1);
-    setText("mem-used", usedGiB);
-    setText("mem-unit", `/ ${totalGiB} GiB`);
-    setText("mem-pct", `${Number(mem.used_pct || 0).toFixed(0)}%`);
-    setText("mem-meta", mem.total_bytes ? `${totalGiB} GiB total` : "—");
-    const swapUsed = Number(mem.swap_used_bytes || 0);
-    const swapTot = Number(mem.swap_total_bytes || 0);
-    setText("swap-val", swapTot > 0 ? `${(swapUsed / 1024 ** 3).toFixed(1)}G` : "off");
-    const memUsedPct = Math.max(0, Math.min(100, Number(mem.used_pct) || 0));
-    const memCachedPct = Math.max(0, Math.min(100 - memUsedPct, Number(mem.cached_pct) || 0));
-    el("mem-bar-used").style.width = memUsedPct.toFixed(1) + "%";
-    el("mem-bar-used").className = "bar-fill" + (memUsedPct >= 90 ? " crit" : memUsedPct >= 80 ? " warn" : "");
-    el("mem-bar-cached").style.width = memCachedPct.toFixed(1) + "%";
-    setText("mem-caption-left", `active ${usedGiB} GiB · cached ${(Number(mem.cached_bytes || 0) / 1024 ** 3).toFixed(1)} GiB`);
-    setText("mem-caption-right", `avail ${(Number(mem.available_bytes || 0) / 1024 ** 3).toFixed(1)} GiB`);
+    const memOk = mem.available !== false && mem.total_bytes != null && mem.used_bytes != null;
+    el("mem-used").closest(".card").classList.toggle("is-stale", !memOk);
+    if (memOk) {
+      const usedGiB = (Number(mem.used_bytes) / 1024 ** 3).toFixed(1);
+      const totalGiB = (Number(mem.total_bytes) / 1024 ** 3).toFixed(1);
+      setText("mem-used", usedGiB);
+      setText("mem-unit", `/ ${totalGiB} GiB`);
+      setText("mem-pct", `${Number(mem.used_pct || 0).toFixed(0)}%`);
+      setText("mem-meta", mem.total_bytes ? `${totalGiB} GiB total` : "—");
+      const swapUsed = Number(mem.swap_used_bytes || 0);
+      const swapTot = Number(mem.swap_total_bytes || 0);
+      setText("swap-val", swapTot > 0 ? `${(swapUsed / 1024 ** 3).toFixed(1)}G` : "off");
+      const memUsedPct = Math.max(0, Math.min(100, Number(mem.used_pct) || 0));
+      const memCachedPct = Math.max(0, Math.min(100 - memUsedPct, Number(mem.cached_pct) || 0));
+      el("mem-bar-used").style.width = memUsedPct.toFixed(1) + "%";
+      el("mem-bar-used").className = "bar-fill" + (memUsedPct >= 90 ? " crit" : memUsedPct >= 80 ? " warn" : "");
+      el("mem-bar-cached").style.width = memCachedPct.toFixed(1) + "%";
+      setText("mem-caption-left", `active ${usedGiB} GiB · cached ${(Number(mem.cached_bytes || 0) / 1024 ** 3).toFixed(1)} GiB`);
+      setText("mem-caption-right", `avail ${(Number(mem.available_bytes || 0) / 1024 ** 3).toFixed(1)} GiB`);
+    } else {
+      setText("mem-used", "—");
+      setText("mem-unit", "GiB");
+      setText("mem-pct", "—");
+      setText("mem-meta", "unavailable");
+      setText("swap-val", "—");
+      el("mem-bar-used").style.width = "0%";
+      el("mem-bar-cached").style.width = "0%";
+      setText("mem-caption-left", "active — · cached —");
+      setText("mem-caption-right", "avail —");
+    }
 
     renderProcesses(snap.processes || []);
 
@@ -479,21 +495,25 @@
     }
 
     // Network
-    setText("net-rx", formatRate(net.rx_mbps));
-    setText("net-tx", formatRate(net.tx_mbps));
+    const netOk = net.available !== false && net.rx_mbps != null && net.tx_mbps != null;
+    el("net-rx").closest(".card").classList.toggle("is-stale", !netOk);
+    setText("net-rx", netOk ? formatRate(net.rx_mbps) : "—");
+    setText("net-tx", netOk ? formatRate(net.tx_mbps) : "—");
     const netMax = renderChart("net-chart", net.rx_history || [], net.tx_history || [], 0);
-    setText("net-chart-scale", `auto 0–${netMax} Mb/s`);
-    setText("net-total-rx", `total RX ${formatBytes(Number(net.total_rx_bytes || 0))}`);
-    setText("net-total-tx", `total TX ${formatBytes(Number(net.total_tx_bytes || 0))}`);
+    setText("net-chart-scale", netOk ? `auto 0–${netMax} Mb/s` : "unavailable");
+    setText("net-total-rx", `total RX ${net.total_rx_bytes != null ? formatBytes(Number(net.total_rx_bytes)) : "—"}`);
+    setText("net-total-tx", `total TX ${net.total_tx_bytes != null ? formatBytes(Number(net.total_tx_bytes)) : "—"}`);
 
     // Disk
     const disk = snap.disk || {};
     const io = disk.io || {};
-    setText("disk-read", formatRate(io.read_mb_s));
-    setText("disk-write", formatRate(io.write_mb_s));
-    setText("disk-io-meta", `${Number(io.read_iops || 0).toFixed(0)} R / ${Number(io.write_iops || 0).toFixed(0)} W IOPS`);
+    const diskOk = disk.available !== false && io.read_mb_s != null && io.write_mb_s != null;
+    el("disk-read").closest(".card").classList.toggle("is-stale", !diskOk);
+    setText("disk-read", diskOk ? formatRate(io.read_mb_s) : "—");
+    setText("disk-write", diskOk ? formatRate(io.write_mb_s) : "—");
+    setText("disk-io-meta", diskOk ? `${Number(io.read_iops || 0).toFixed(0)} R / ${Number(io.write_iops || 0).toFixed(0)} W IOPS` : "unavailable");
     const diskMax = renderChart("disk-chart", io.read_history || [], io.write_history || [], 0);
-    setText("disk-chart-scale", `auto 0–${diskMax} MB/s`);
+    setText("disk-chart-scale", diskOk ? `auto 0–${diskMax} MB/s` : "unavailable");
 
     renderMounts(disk.mounts || []);
     const nvme = disk.nvme;
@@ -510,15 +530,21 @@
     }
 
     // Alerts & status pill
+    const meta = snap.meta || {};
+    const hasCollectorErrors = Array.isArray(meta.collector_errors) && meta.collector_errors.length > 0;
     if (!state.paused) {
-      setPill(el("status-pill"), (snap.alerts || []).some((a) => a.severity === "crit") ? "warn" : "ok", "LIVE");
+      const hasCrit = (snap.alerts || []).some((a) => a.severity === "crit");
+      if (hasCollectorErrors) {
+        setPill(el("status-pill"), "warn", "DEGRADED");
+      } else {
+        setPill(el("status-pill"), hasCrit ? "warn" : "ok", "LIVE");
+      }
       el("shell").classList.remove("disconnected-dim");
     }
     renderAlerts(snap.alerts || [], null);
 
     // Footer
-    const meta = snap.meta || {};
-    const errs = Array.isArray(meta.collector_errors) && meta.collector_errors.length
+    const errs = hasCollectorErrors
       ? ` · collector errors: ${meta.collector_errors.join(", ")}`
       : "";
     setText("footer-left", `watchglass v${meta.version || "0.1.0"} · ${window.location.host} · ${meta.interval_seconds || 1}s SSE${errs}`);

@@ -15,7 +15,8 @@ from watchglass.collectors.memory import parse_meminfo
 from watchglass.collectors.network import is_physical_iface, parse_ip_json, parse_net_dev
 from watchglass.collectors.nvidia import parse_nvidia_smi_csv
 from watchglass.collectors.prom_textfile import PromTextfileCollector, parse_prom_text
-from watchglass.collectors.registry import build_alerts
+from watchglass.collectors.registry import TelemetryRegistry, build_alerts
+from watchglass.config import Config
 from watchglass.collectors.system import format_uptime, parse_loadavg, parse_os_release, parse_uptime
 from watchglass.collectors.systemd_units import parse_failed_units_json
 
@@ -239,6 +240,23 @@ class TestOptionalPlugins(unittest.TestCase):
         )
         codes = {a["code"] for a in alerts}
         self.assertEqual(codes, {"systemd_failed", "nvidia_driver_mismatch", "nvme_media_errors", "textfile_stale", "gpu_temp_high", "disk_full"})
+
+    def test_registry_reports_unavailable_and_alert_on_collector_error(self):
+        reg = TelemetryRegistry(Config(prom_textfile_dir="/nonexistent", enable_nvidia_smi_fallback=False, enable_sunshine_probe=False))
+
+        def _boom():
+            raise RuntimeError("simulated sensor failure")
+
+        reg.cpu.collect = _boom  # type: ignore[method-assign]
+        reg.memory.collect = lambda _mono=None: (_ for _ in ()).throw(RuntimeError("mem boom"))  # type: ignore[method-assign]
+        snap = reg.collect()
+        self.assertIs(snap["cpu"]["available"], False)
+        self.assertIsNone(snap["cpu"]["total_pct"])
+        self.assertIs(snap["memory"]["available"], False)
+        self.assertIsNone(snap["memory"]["used_pct"])
+        self.assertTrue(any(e.startswith("cpu:") for e in snap["meta"]["collector_errors"]))
+        self.assertTrue(any(e.startswith("memory:") for e in snap["meta"]["collector_errors"]))
+        self.assertTrue(any(a["code"] == "collector_error" for a in snap["alerts"]))
 
 
 if __name__ == "__main__":

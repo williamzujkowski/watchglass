@@ -120,12 +120,17 @@ class TelemetryRegistry:
         now = dt.datetime.now(dt.timezone.utc)
         mono = time.monotonic()
 
-        host = _safe(errors, "system", lambda: self.system.collect(now), {"hostname": "unknown"})
-        cpu = _safe(errors, "cpu", self.cpu.collect, {"total_pct": 0.0, "core_count": 0, "cores_pct": [], "history": []})
-        mem_tuple = _safe(errors, "memory", lambda: self.memory.collect(mono), ({"total_bytes": 0, "used_bytes": 0, "used_pct": 0.0}, []))
+        host = _safe(errors, "system", lambda: self.system.collect(now), {"available": False, "hostname": "unknown"})
+        cpu = _safe(errors, "cpu", self.cpu.collect, {"available": False, "total_pct": None, "core_count": 0, "cores_pct": [], "history": []})
+        mem_tuple = _safe(
+            errors,
+            "memory",
+            lambda: self.memory.collect(mono),
+            ({"available": False, "total_bytes": None, "used_bytes": None, "available_bytes": None, "cached_bytes": None, "used_pct": None, "cached_pct": None, "swap_total_bytes": None, "swap_used_bytes": None, "swap_pct": None}, []),
+        )
         memory, processes = mem_tuple
-        disk = _safe(errors, "disk", lambda: self.disk.collect(mono), {"mounts": [], "io": {}, "temp_c": None})
-        network = _safe(errors, "network", lambda: self.network.collect(mono), {"primary": None, "interfaces": [], "rx_mbps": 0.0, "tx_mbps": 0.0})
+        disk = _safe(errors, "disk", lambda: self.disk.collect(mono), {"available": False, "mounts": [], "io": {"read_mb_s": None, "write_mb_s": None, "read_iops": None, "write_iops": None, "read_history": [], "write_history": []}, "temp_c": None})
+        network = _safe(errors, "network", lambda: self.network.collect(mono), {"available": False, "primary": None, "interfaces": [], "rx_mbps": None, "tx_mbps": None, "total_rx_bytes": None, "total_tx_bytes": None, "rx_history": [], "tx_history": []})
         systemd_data = _safe(errors, "systemd", lambda: self.systemd.collect(mono), {"available": False, "failed_count": 0, "failed": []})
         prom_data = _safe(errors, "prom_textfile", lambda: self.prom.collect(now.timestamp()), {"available": False, "stale_files": [], "backups": []})
         sunshine = _safe(errors, "sunshine", lambda: self.sunshine.collect(mono), None)
@@ -157,6 +162,13 @@ class TelemetryRegistry:
             "systemd": systemd_data,
         }
         alerts = build_alerts(systemd_data, prom_data, gpu, disk)
+        if errors:
+            alerts.insert(0, {
+                "severity": "warn",
+                "code": "collector_error",
+                "title": f"{len(errors)} collector error(s)",
+                "detail": ", ".join(errors),
+            })
 
         return {
             "schema": 1,

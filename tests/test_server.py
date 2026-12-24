@@ -89,6 +89,7 @@ class TestServer(unittest.TestCase):
                 with self.assertRaises(urllib.error.HTTPError) as ctx:
                     urllib.request.urlopen(f"{daemon.url}/static/../server.py", timeout=3)
                 self.assertEqual(ctx.exception.code, 404)
+                ctx.exception.close()
             finally:
                 daemon.stop()
 
