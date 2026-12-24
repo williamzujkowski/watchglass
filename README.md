@@ -63,9 +63,11 @@ stale_after_seconds = 180
 
 Binding to a non-loopback address is refused unless `--allow-lan` is explicitly passed.
 
-## Design contract
+## Documentation & Agent Instructions
 
-Visual tokens, typography scale, layout grid, and component contracts live in [`DESIGN.md`](DESIGN.md).
+- Visual tokens, typography scale, WCAG contrast contract, and layout rules: [`DESIGN.md`](DESIGN.md)
+- AI agent instructions & hard invariants (`CLAUDE.md` symlinks here): [`AGENTS.md`](AGENTS.md)
+- Symptom/fix playbook: [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md)
 
 ## Development
 
